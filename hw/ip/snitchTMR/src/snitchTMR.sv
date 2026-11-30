@@ -2487,6 +2487,12 @@ else
     assign itlb_page_faultC = 1'b0;
     // assign ptw_valid_o[0] = 1'b0;
     // assign ptw_va_o[0] = '0;
+    assign ptw_valid_oA[0] = 1'b0;
+    assign ptw_valid_oB[0] = 1'b0;
+    assign ptw_valid_oC[0] = 1'b0;
+    assign ptw_va_oA[0] = '0;
+    assign ptw_va_oB[0] = '0;
+    assign ptw_va_oC[0] = '0;
   end
 logic inst_validA;
 logic inst_validB;
@@ -9331,6 +9337,12 @@ else
     assign dtlb_page_faultC = 1'b0;
     // assign ptw_valid_o[1] = 1'b0;
     // assign ptw_va_o[1] = '0;
+    assign ptw_valid_oA[1] = 1'b0;
+    assign ptw_valid_oB[1] = 1'b0;
+    assign ptw_valid_oC[1] = 1'b0;
+    assign ptw_va_oA[1] = '0;
+    assign ptw_va_oB[1] = '0;
+    assign ptw_va_oC[1] = '0;
   end
 assign ptw_ppn_o[0] = $unsigned(satp_q.ppn);
 assign ptw_ppn_o[1] = $unsigned(satp_q.ppn);
@@ -9869,7 +9881,7 @@ majorityVoter acc_qvalidVoter (
     .tmrErr(acc_qvalidTmrError)
   );
 
-majorityVoter #(.WIDTH( ($size(data_req_oA)) )) data_req_oVoter (
+majorityVoter #(.WIDTH( ($bits(data_req_oA)) )) data_req_oVoter (
     .inA(data_req_oA),
     .inB(data_req_oB),
     .inC(data_req_oC),
@@ -10725,7 +10737,7 @@ fanout #(.WIDTH(2)) acc_mem_str_finished_iFanout (
     .outC(acc_mem_str_finished_iC)
   );
 
-fanout #(.WIDTH( ($size(acc_prsp_iA)) )) acc_prsp_iFanout (
+fanout #(.WIDTH( ($bits(acc_prsp_iA)) )) acc_prsp_iFanout (
     .in(acc_prsp_i),
     .outA(acc_prsp_iA),
     .outB(acc_prsp_iB),
@@ -10746,7 +10758,7 @@ fanout acc_qready_iFanout (
     .outC(acc_qready_iC)
   );
 
-fanout #(.WIDTH( ($size(acc_qrsp_iA)) )) acc_qrsp_iFanout (
+fanout #(.WIDTH( ($bits(acc_qrsp_iA)) )) acc_qrsp_iFanout (
     .in(acc_qrsp_i),
     .outA(acc_qrsp_iA),
     .outB(acc_qrsp_iB),
@@ -10760,7 +10772,7 @@ fanout clk_iFanout (
     .outC(clk_iC)
   );
 
-fanout #(.WIDTH( ($size(data_rsp_iA)) )) data_rsp_iFanout (
+fanout #(.WIDTH( ($bits(data_rsp_iA)) )) data_rsp_iFanout (
     .in(data_rsp_i),
     .outA(data_rsp_iA),
     .outB(data_rsp_iB),

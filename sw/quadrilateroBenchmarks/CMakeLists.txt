@@ -25,6 +25,10 @@ include_directories(${SNRUNTIME_INCLUDE_DIRS})
 
 add_compile_options(-O3 -g -ffunction-sections)
 
+if(RUNTIME_PRINT)
+    add_compile_definitions(__SNRT_USE_PRINT)
+endif()
+
 
 # Macro to regenerate the golden values and compile a module
 macro(add_quadrilatero_test_noParam name file)

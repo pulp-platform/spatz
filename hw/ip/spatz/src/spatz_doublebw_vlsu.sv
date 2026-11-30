@@ -1352,6 +1352,7 @@ module spatz_doublebw_vlsu
 
   // Check if interface 1 is the interface trying to commit, if so take resp information from interface 1
   // If both interfaces in sync, interface 1 is given priority
+  logic resp_intf;
   assign resp_intf = ((vrf_commit_intf_valid [1] == 1'b1) & !vrf_commit_bypass) ? 1'b1 : 1'b0;
 
   // Check is both interfaces has reached to a completion and if the last write to the VRF is also done
@@ -2217,31 +2218,31 @@ module spatz_doublebw_vlsu
                 unique case (mem_counter_q[intf][fu][2:0])
                   3'b001: begin
                     data = {data[7:0], data[63:8]};
-                    vm_strb[intf][fu] = {vm_wbe_store[intf][fu][0],vm_wbe_store[intf][fu][7:1]};
+                    vm_strb[intf][fu] = ELENB'({2{vm_wbe_store[intf][fu]}} >> 1);
                   end
                   3'b010: begin
                     data = {data[15:0], data[63:16]};
-                    vm_strb[intf][fu] = {vm_wbe_store[intf][fu][1:0],vm_wbe_store[intf][fu][7:2]};
+                    vm_strb[intf][fu] = ELENB'({2{vm_wbe_store[intf][fu]}} >> 2);
                   end
                   3'b011: begin
                     data = {data[23:0], data[63:24]};
-                    vm_strb[intf][fu] = {vm_wbe_store[intf][fu][2:0],vm_wbe_store[intf][fu][7:3]};
+                    vm_strb[intf][fu] = ELENB'({2{vm_wbe_store[intf][fu]}} >> 3);
                   end
                   3'b100: begin
                     data = {data[31:0], data[63:32]};
-                    vm_strb[intf][fu] = {vm_wbe_store[intf][fu][3:0],vm_wbe_store[intf][fu][7:4]};
+                    vm_strb[intf][fu] = ELENB'({2{vm_wbe_store[intf][fu]}} >> 4);
                   end
                   3'b101: begin
                     data = {data[39:0], data[63:40]};
-                    vm_strb[intf][fu] = {vm_wbe_store[intf][fu][4:0],vm_wbe_store[intf][fu][7:5]};
+                    vm_strb[intf][fu] = ELENB'({2{vm_wbe_store[intf][fu]}} >> 5);
                   end
                   3'b110: begin
                     data = {data[47:0], data[63:48]};
-                    vm_strb[intf][fu] = {vm_wbe_store[intf][fu][5:0],vm_wbe_store[intf][fu][7:6]};
+                    vm_strb[intf][fu] = ELENB'({2{vm_wbe_store[intf][fu]}} >> 6);
                   end
                   3'b111: begin
                     data = {data[55:0], data[63:56]};
-                    vm_strb[intf][fu] = {vm_wbe_store[intf][fu][6:0],vm_wbe_store[intf][fu][7]};
+                    vm_strb[intf][fu] = ELENB'({2{vm_wbe_store[intf][fu]}} >> 7);
                   end
                   default: vm_strb[intf][fu] = vm_wbe_store[intf][fu]; // Do nothing
                 endcase
@@ -2267,31 +2268,31 @@ module spatz_doublebw_vlsu
               unique case ((mem_is_strided || mem_is_indexed) ? mem_req_addr_offset[intf][fu] : mem_spatz_req.rs1[2:0])
                 3'b001: begin
                   mem_req_data_plain[intf][fu]  = {data[55:0], data[63:56]};
-                  vm_strb[intf][fu] = {vm_strb[intf][fu][6:0],vm_strb[intf][fu][7]};
+                  vm_strb[intf][fu] = ELENB'({2{vm_strb[intf][fu]}} >> 7);
                 end
                 3'b010: begin
                   mem_req_data_plain[intf][fu]  = {data[47:0], data[63:48]};
-                  vm_strb[intf][fu] = {vm_strb[intf][fu][5:0],vm_strb[intf][fu][7:6]};
+                  vm_strb[intf][fu] = ELENB'({2{vm_strb[intf][fu]}} >> 6);
                 end
                 3'b011: begin
                   mem_req_data_plain[intf][fu]  = {data[39:0], data[63:40]};
-                  vm_strb[intf][fu] = {vm_strb[intf][fu][4:0],vm_strb[intf][fu][7:5]};
+                  vm_strb[intf][fu] = ELENB'({2{vm_strb[intf][fu]}} >> 5);
                 end
                 3'b100: begin
                   mem_req_data_plain[intf][fu]  = {data[31:0], data[63:32]};
-                  vm_strb[intf][fu] = {vm_strb[intf][fu][3:0],vm_strb[intf][fu][7:4]};
+                  vm_strb[intf][fu] = ELENB'({2{vm_strb[intf][fu]}} >> 4);
                 end
                 3'b101: begin
                   mem_req_data_plain[intf][fu]  = {data[23:0], data[63:24]};
-                  vm_strb[intf][fu] = {vm_strb[intf][fu][2:0],vm_strb[intf][fu][7:3]};
+                  vm_strb[intf][fu] = ELENB'({2{vm_strb[intf][fu]}} >> 3);
                 end
                 3'b110: begin
                   mem_req_data_plain[intf][fu]  = {data[15:0], data[63:16]};
-                  vm_strb[intf][fu] = {vm_strb[intf][fu][1:0],vm_strb[intf][fu][7:2]};
+                  vm_strb[intf][fu] = ELENB'({2{vm_strb[intf][fu]}} >> 2);
                 end
                 3'b111: begin
                   mem_req_data_plain[intf][fu]  = {data[7:0], data[63:8]};
-                  vm_strb[intf][fu] = {vm_strb[intf][fu][0],vm_strb[intf][fu][7:1]};
+                  vm_strb[intf][fu] = ELENB'({2{vm_strb[intf][fu]}} >> 1);
                 end
                 default: begin
                   mem_req_data_plain[intf][fu] = data;

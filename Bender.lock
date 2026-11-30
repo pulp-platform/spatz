@@ -41,7 +41,7 @@ packages:
     dependencies:
     - common_cells
   cluster_icache:
-    revision: 4ecd36088321c65874f1e8c967d38a9b3519cda4
+    revision: d2385934d1f934a60f0ab2d018b7acda1afc7a56
     version: null
     source:
       Git: https://github.com/pulp-platform/cluster_icache.git
@@ -90,7 +90,7 @@ packages:
     - common_verification
     - redundancy_cells
   quadrilatero:
-    revision: ed01a94a98f445f2842be84541068ab71441b12e
+    revision: 5316597abdbc55e144d98169bff656e737fa18bd
     version: null
     source:
       Git: https://iis-git.ee.ethz.ch/quadrilatero/quadrilatero.git
@@ -99,7 +99,7 @@ packages:
     - fpnew
     - redundancy_cells
   redundancy_cells:
-    revision: 1c7b0a4f60d1857e94826c5d9bd782317d531618
+    revision: b5cef49a44343e3e5bf8a53d9116cddbe04f0503
     version: null
     source:
       Git: https://github.com/pulp-platform/redundancy_cells.git
@@ -131,7 +131,7 @@ packages:
     - common_verification
     - obi
   reri:
-    revision: 9224dd2c3a99a2f11636b3c719b924510127bd88
+    revision: b7e35e21701e9e5b437615e28e91e1b3a8f3fe7a
     version: null
     source:
       Git: https://iis-git.ee.ethz.ch/space-pulp/reri.git

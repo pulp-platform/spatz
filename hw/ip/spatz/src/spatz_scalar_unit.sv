@@ -262,6 +262,7 @@ module spatz_scalar_unit
   // if necessary.
   assign rsp_d.id      = spatz_rsp.rd;
   assign rsp_d.data    = spatz_rsp.result;
+  assign rsp_d.error   = 1'b0;
 
   // Signal to core that Spatz is ready for a new instruction
   assign issue_ready_o = req_buffer_ready;
@@ -605,10 +606,10 @@ module spatz_scalar_unit
       EW_32: begin
         for (int el = 0; el < N_FU; el++) begin
           if (spatz_req.op_arith.widen_vs1 && MAXEW == EW_64)
-            ipu_wide_operand1[64*el +: 64] = spatz_req.op_arith.signed_vs1 ? {{32{shift_operand1[32*el+31]}}, shift_operand1[32*el +: 32]} : {32'b0, shift_operand1[32*el +: 32]};
+            ipu_wide_operand1[ELEN*el +: ELEN] = spatz_req.op_arith.signed_vs1 ? {{(4*ELENB){shift_operand1[4*ELENB*el+4*ELENB-1]}}, shift_operand1[4*ELENB*el +: 4*ELENB]} : {{(4*ELENB){1'b0}}, shift_operand1[4*ELENB*el +: 4*ELENB]};
 
           if (spatz_req.op_arith.widen_vs2 && MAXEW == EW_64)
-            ipu_wide_operand2[64*el +: 64] = spatz_req.op_arith.signed_vs2 ? {{32{shift_operand2[32*el+31]}}, shift_operand2[32*el +: 32]} : {32'b0, shift_operand2[32*el +: 32]};
+            ipu_wide_operand2[ELEN*el +: ELEN] = spatz_req.op_arith.signed_vs2 ? {{(4*ELENB){shift_operand2[4*ELENB*el+4*ELENB-1]}}, shift_operand2[4*ELENB*el +: 4*ELENB]} : {{(4*ELENB){1'b0}}, shift_operand2[4*ELENB*el +: 4*ELENB]};
         end
       end
       EW_16: begin
@@ -819,10 +820,10 @@ module spatz_scalar_unit
         EW_32: begin
           for (int el = 0; el < N_FPU; el++) begin
             if (spatz_req.op_arith.widen_vs1 && MAXEW == EW_64)
-              wide_operand1[64*el +: 64] = widen_fp32_to_fp64(shift_operand1[32*el +: 32]);
+              wide_operand1[ELEN*el +: ELEN] = widen_fp32_to_fp64(shift_operand1[4*ELENB*el +: 4*ELENB]);
 
             if (spatz_req.op_arith.widen_vs2 && MAXEW == EW_64)
-              wide_operand2[64*el +: 64] = widen_fp32_to_fp64(shift_operand2[32*el +: 32]);
+              wide_operand2[ELEN*el +: ELEN] = widen_fp32_to_fp64(shift_operand2[4*ELENB*el +: 4*ELENB]);
           end
         end
         EW_16: begin

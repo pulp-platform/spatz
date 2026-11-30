@@ -1375,31 +1375,31 @@ module spatz_vlsu
               unique case (mem_counter_q[port][2:0])
                 3'b001: begin
                   data = {data[7:0], data[63:8]};
-                  vm_strb[port] = {vm_wbe_store[port][0],vm_wbe_store[port][7:1]};
+                  vm_strb[port] = ELENB'({2{vm_wbe_store[port]}} >> 1);
                 end
                 3'b010: begin
                   data = {data[15:0], data[63:16]};
-                  vm_strb[port] = {vm_wbe_store[port][1:0],vm_wbe_store[port][7:2]};
+                  vm_strb[port] = ELENB'({2{vm_wbe_store[port]}} >> 2);
                 end
                 3'b011: begin
                   data = {data[23:0], data[63:24]};
-                  vm_strb[port] = {vm_wbe_store[port][2:0],vm_wbe_store[port][7:3]};
+                  vm_strb[port] = ELENB'({2{vm_wbe_store[port]}} >> 3);
                 end
                 3'b100: begin
                   data = {data[31:0], data[63:32]};
-                  vm_strb[port] = {vm_wbe_store[port][3:0],vm_wbe_store[port][7:4]};
+                  vm_strb[port] = ELENB'({2{vm_wbe_store[port]}} >> 4);
                 end
                 3'b101: begin
                   data = {data[39:0], data[63:40]};
-                  vm_strb[port] = {vm_wbe_store[port][4:0],vm_wbe_store[port][7:5]};
+                  vm_strb[port] = ELENB'({2{vm_wbe_store[port]}} >> 5);
                 end
                 3'b110: begin
                   data = {data[47:0], data[63:48]};
-                  vm_strb[port] = {vm_wbe_store[port][5:0],vm_wbe_store[port][7:6]};
+                  vm_strb[port] = ELENB'({2{vm_wbe_store[port]}} >> 6);
                 end
                 3'b111: begin
                   data = {data[55:0], data[63:56]};
-                  vm_strb[port] = {vm_wbe_store[port][6:0],vm_wbe_store[port][7]};
+                  vm_strb[port] = ELENB'({2{vm_wbe_store[port]}} >> 7);
                 end
                 default: vm_strb[port] = vm_wbe_store[port]; // Do nothing
               endcase
@@ -1426,31 +1426,31 @@ module spatz_vlsu
               3'b001: begin
                 // Reoreder vm_masking along with data
                 mem_req_data_plain[port]  = {data[55:0], data[63:56]};
-                vm_strb[port] = {vm_strb[port][6:0],vm_strb[port][7]};
+                vm_strb[port] = ELENB'({2{vm_strb[port]}} >> 7);
               end
               3'b010: begin
                 mem_req_data_plain[port]  = {data[47:0], data[63:48]};
-                vm_strb[port] = {vm_strb[port][5:0],vm_strb[port][7:6]};
+                vm_strb[port] = ELENB'({2{vm_strb[port]}} >> 6);
               end
               3'b011: begin
                 mem_req_data_plain[port]  = {data[39:0], data[63:40]};
-                vm_strb[port] = {vm_strb[port][4:0],vm_strb[port][7:5]};
+                vm_strb[port] = ELENB'({2{vm_strb[port]}} >> 5);
               end
               3'b100: begin
                 mem_req_data_plain[port]  = {data[31:0], data[63:32]};
-                vm_strb[port] = {vm_strb[port][3:0],vm_strb[port][7:4]};
+                vm_strb[port] = ELENB'({2{vm_strb[port]}} >> 4);
               end
               3'b101: begin
                 mem_req_data_plain[port]  = {data[23:0], data[63:24]};
-                vm_strb[port] = {vm_strb[port][2:0],vm_strb[port][7:3]};
+                vm_strb[port] = ELENB'({2{vm_strb[port]}} >> 3);
               end
               3'b110: begin
                 mem_req_data_plain[port]  = {data[15:0], data[63:16]};
-                vm_strb[port] = {vm_strb[port][1:0],vm_strb[port][7:2]};
+                vm_strb[port] = ELENB'({2{vm_strb[port]}} >> 2);
               end
               3'b111: begin
                 mem_req_data_plain[port]  = {data[7:0], data[63:8]};
-                vm_strb[port] = {vm_strb[port][0],vm_strb[port][7:1]};
+                vm_strb[port] = ELENB'({2{vm_strb[port]}} >> 1);
               end
               default: begin
                 mem_req_data_plain[port] = data;

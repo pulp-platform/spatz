@@ -211,6 +211,24 @@ extern "C" {
       .mask = SPATZ_CLUSTER_PERIPHERAL_QUAD_CFG_ARRAY_CFG_ARRAY_MASK,          \
       .index = SPATZ_CLUSTER_PERIPHERAL_QUAD_CFG_ARRAY_CFG_ARRAY_OFFSET})
 
+// TCDM hardware initialization. Any write starts the zero-initialization of
+// every
+#define SPATZ_CLUSTER_PERIPHERAL_TCDM_INIT_REG_OFFSET 0x70
+#define SPATZ_CLUSTER_PERIPHERAL_TCDM_INIT_TCDM_INIT_BIT 0
+
+// TCDM scrubbing interval. Every TCDM bank scrubs one word each
+// SCRUB_INTERVAL
+#define SPATZ_CLUSTER_PERIPHERAL_TCDM_SCRUB_INTERVAL_REG_OFFSET 0x78
+#define SPATZ_CLUSTER_PERIPHERAL_TCDM_SCRUB_INTERVAL_SCRUB_INTERVAL_MASK       \
+  0xffffffff
+#define SPATZ_CLUSTER_PERIPHERAL_TCDM_SCRUB_INTERVAL_SCRUB_INTERVAL_OFFSET 0
+#define SPATZ_CLUSTER_PERIPHERAL_TCDM_SCRUB_INTERVAL_SCRUB_INTERVAL_FIELD      \
+  ((bitfield_field32_t){                                                       \
+      .mask =                                                                  \
+          SPATZ_CLUSTER_PERIPHERAL_TCDM_SCRUB_INTERVAL_SCRUB_INTERVAL_MASK,    \
+      .index =                                                                 \
+          SPATZ_CLUSTER_PERIPHERAL_TCDM_SCRUB_INTERVAL_SCRUB_INTERVAL_OFFSET})
+
 #ifdef __cplusplus
 } // extern "C"
 #endif

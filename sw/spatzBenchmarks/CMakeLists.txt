@@ -26,6 +26,10 @@ include_directories(${SNRUNTIME_INCLUDE_DIRS})
 
 add_compile_options(-O3 -g -ffunction-sections)
 
+if(RUNTIME_PRINT)
+    add_compile_definitions(__SNRT_USE_PRINT)
+endif()
+
 # Use unrolled spatzBenchmarks
 if (UNROLL)
 add_definitions(-DUNROLL)
