@@ -474,7 +474,7 @@ module spatz_cluster
 
   localparam int NumTcdmBanks = NrSuperBanks * BanksPerSuperBank;
 
-  logic [47:0] perf_counter0;
+  logic [47:0] perf_counter;
 
   logic [NrCores-1:0]  vrf_correctable_fault;
   logic [NrCores-1:0]  vrf_uncorrectable_fault; // NrCores == NumVrfUnits
@@ -704,6 +704,34 @@ module spatz_cluster
   logic [NrSuperBanks-1:0] [BanksPerSuperBank-1:0] sram_scrub_single_error;
   logic [NrSuperBanks-1:0] [BanksPerSuperBank-1:0] sram_scrub_multi_error;
 
+  // TCDM hardware initialization and scrubbing, controlled by the cluster peripheral
+  logic                                            tcdm_init;
+  logic [NrSuperBanks-1:0] [BanksPerSuperBank-1:0] sram_init_busy;
+  logic [31:0]                                     tcdm_scrub_interval;
+  logic [31:0]                                     tcdm_scrub_cnt;
+  logic                                            tcdm_scrub_en;
+  logic                                            tcdm_scrub_trigger;
+
+  // Scrub trigger of every bank: one cycle high each tcdm_scrub_interval cycles, 0 disables it.
+  // The comparison is >= so that lowering the interval at runtime cannot skip the trigger.
+  assign tcdm_scrub_en = tcdm_scrub_interval != '0;
+
+  counter #(
+    .WIDTH (32)
+  ) i_tcdm_scrub_cnt (
+    .clk_i      (clk_i                       ),
+    .rst_ni     (rst_ni                      ),
+    .clear_i    (tcdm_scrub_trigger          ),
+    .en_i       (tcdm_scrub_en               ),
+    .load_i     (1'b0                        ),
+    .down_i     (1'b0                        ),
+    .d_i        ('0                          ),
+    .q_o        (tcdm_scrub_cnt              ),
+    .overflow_o (                            )
+  );
+  assign tcdm_scrub_trigger = tcdm_scrub_en &&
+                              (tcdm_scrub_cnt >= tcdm_scrub_interval - 32'd1);
+
   // One-hot control-FSM illegal-state flags, per per-bank AMO shim.
   logic [NrSuperBanks-1:0] [BanksPerSuperBank-1:0] amo_shim_fsm_illegal_state;
 
@@ -872,15 +900,6 @@ module spatz_cluster
       // Replace the SRAM to a ECC_enhanced version w/ inputECC
       logic ecc_sram_gnt;
 
-      // Perodical scrub_trigger generator
-      logic scrub_trigger;
-      scrub_timer #(.PERIOD(100_000)) i_scrub_timer (
-        .clk_i,
-        .rst_ni,
-        .scrub_trigger_o  (scrub_trigger)
-      );
-
-
       ecc_sram #(
         .NumWords  (TCDMDepth),
         .UnprotectedWidth (DataWidth),
@@ -888,20 +907,25 @@ module spatz_cluster
         .InputECC         (1),// 0: encode on input; 1: input is pre-encoded codeword
         .NumRMWCuts       (0), // Number of cuts in the read-modify-write path
         .SimInit          ("zeros"), // ("zeros", "ones", "random", "none")
+        .HwInitEnabled    (1'b1),
         .ByteWidth        (8)
       ) i_ecc_sram (
         .clk_i   (clk_i       ),
         .rst_ni  (rst_ni      ),
 
-        .scrub_trigger_i  (scrub_trigger), // Set to 1'b0 to disable scrubber
+        .scrub_trigger_i  (tcdm_scrub_trigger), // Set to 1'b0 to disable scrubber
         .scrubber_fix_o   (sram_scrub_single_error[i][j]), // Pulse indicating a single-bit error was corrected by the scrubber
         .scrub_uncorrectable_o  (sram_scrub_multi_error[i][j]), // Pulse indicating a multi-bit error was not corrected by the scrubber
+
+        .init_i      (tcdm_init           ),
+        .init_busy_o (sram_init_busy[i][j]),
 
         .wdata_i (mem_wdata_enc),
         .addr_i  (mem_add_dec ),
         .req_i   (mem_cs      ),
         .we_i    (mem_wen     ),
         .be_i    (mem_be_dec  ),
+        .accum_i (1'b0        ),
         .rdata_o (mem_rdata   ),
         .gnt_o   (ecc_sram_gnt),
 
@@ -1800,7 +1824,10 @@ module spatz_cluster
     .icache_events_i          (icache_events         ),
     .cluster_probe_o          (cluster_probe_o       ),
     .quad_cfg_array_o         (quad_cfg_array        ),
-    .perf_counter0_o          (perf_counter0         )
+    .tcdm_init_o              (tcdm_init             ),
+    .tcdm_init_busy_i         (|sram_init_busy       ),
+    .tcdm_scrub_interval_o    (tcdm_scrub_interval   ),
+    .perf_counter_o           (perf_counter          )
   );
 
   // RAS
@@ -1818,7 +1845,7 @@ module spatz_cluster
     .rst_ni                      (rst_ni                             ),
     .axi_req_i                   (narrow_axi_slv_req[ClusterRas]     ),
     .axi_rsp_o                   (narrow_axi_slv_rsp[ClusterRas]     ),
-    .timestamp_i                 ({16'b0, perf_counter0}             ),
+    .timestamp_i                 ({16'b0, perf_counter}              ),
     .vrf_cor_i                   (vrf_correctable_fault              ),
     .vrf_unc_i                   (vrf_uncorrectable_fault            ),
     .fpu_sequencer_cor_i         (fpu_sequencer_correctable_fault    ),

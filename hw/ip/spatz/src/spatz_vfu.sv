@@ -1057,6 +1057,7 @@ module spatz_vfu
             fpnew_pkg::FP16ALT:reduction_neutral_value = {1'b0,8'hff,7'h0};
             fpnew_pkg::FP8:reduction_neutral_value = {1'b0,5'h1f,2'h0};
             fpnew_pkg::FP8ALT:reduction_neutral_value = {1'b0,4'hf,3'h0};
+            default:;
           endcase
          end
          if (spatz_req.rm == fpnew_pkg::RTZ) begin // VFREDMAX_VS
@@ -1068,6 +1069,7 @@ module spatz_vfu
             fpnew_pkg::FP16ALT:reduction_neutral_value = {1'b1,8'hff,7'h0};
             fpnew_pkg::FP8:reduction_neutral_value = {1'b1,5'h1f,2'h0};
             fpnew_pkg::FP8ALT:reduction_neutral_value = {1'b1,4'hf,3'h0};
+            default:;
           endcase
          end
         end
@@ -1171,7 +1173,7 @@ module spatz_vfu
         reduction_vector_data = (vrf_rdata_i[1] & mask & v0_mask) | ({N_FU*(ELEN/32){reduction_neutral_value[31:0]}} & ~(mask & v0_mask));
       default:
         if (MAXEW == EW_64)
-          reduction_vector_data = (vrf_rdata_i[1] & mask & v0_mask) | ({N_FU{reduction_neutral_value[63:0]}} & ~(mask & v0_mask));
+          reduction_vector_data = (vrf_rdata_i[1] & mask & v0_mask) | ({N_FU{reduction_neutral_value}} & ~(mask & v0_mask));
     endcase
 
     unique case (reduction_state_q)
@@ -1270,7 +1272,7 @@ module spatz_vfu
           reduction_d = '0;
         `else
           // Maintain the input operand or set to '0 for the inputs until valid results arrive
-          reduction_d[0] = result_valid ? result : spatz_req.op inside {VFMINMAX, VAND, VOR, VMAX, VMAXU, VMIN, VMINU} ? reduction_q[0] : '0;
+          reduction_d[0] = |result_valid ? result : spatz_req.op inside {VFMINMAX, VAND, VOR, VMAX, VMAXU, VMIN, VMINU} ? reduction_q[0] : '0;
           if ((N_IPU>0) && ~is_fpu_insn) begin
             // If IPU is used and if the DLEN < VRF word size, select the chunk
             reduction_d[1] = (VRFWordWidth==N_IPU*ELEN) ? $unsigned(reduction_vector_data) :
@@ -1304,7 +1306,7 @@ module spatz_vfu
         `ifdef MEMPOOL_SPATZ
           reduction_d = '0;
         `else
-          reduction_d[0] = result_valid ? $unsigned(result) : reduction_q[0];
+          reduction_d[0] = |result_valid ? $unsigned(result) : reduction_q[0];
           reduction_d[1] = result_buf_valid_q ? $unsigned(result_buf_q) :  reduction_q[1];
         `endif
         lat_count_d = result_valid[0] ? '0 : lat_count_q + 1;
@@ -2055,6 +2057,7 @@ assign vfcmp_result_accepted = (spatz_req.op == VFCMP) && &(result_valid | ~pend
     assign ipu_result_valid     = int_ipu_result_valid;
     assign int_ipu_result_ready = result_ready;
     assign ipu_result_tag       = int_ipu_result_tag[0];
+    assign ff_tmr_err_0[36:32]  = '0;
   end
 
   for (genvar ipu = 0; unsigned'(ipu) < N_IPU; ipu++) begin : gen_ipus

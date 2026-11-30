@@ -139,7 +139,7 @@ module snitch_lsu #(
   /* verilator lint_off WIDTH */
   assign lsu_qdata = $unsigned(lsu_qdata_i);
   always_comb begin
-    unique case (lsu_qaddr_i[DataAlign-1:0])
+    unique case (3'(lsu_qaddr_i[DataAlign-1:0]))
       3'b000: data_qdata = lsu_qdata;
       3'b001: data_qdata = {lsu_qdata[55:0], lsu_qdata[63:56]};
       3'b010: data_qdata = {lsu_qdata[47:0], lsu_qdata[63:48]};

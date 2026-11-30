@@ -170,6 +170,8 @@ module spatz_controller
   bitwise_TMR_voter_fail #(.DataWidth($bits(VTL_cfg_q)), .VoterType(1)) i_VTL_cfg_q_voter (
     .a_i(VTL_cfg_q0), .b_i(VTL_cfg_q1), .c_i(VTL_cfg_q2), .majority_o(VTL_cfg_q_vote), .fault_detected_o(ff_tmr_err_0[5]));
   assign VTL_cfg_q = sp_cfg_t'(VTL_cfg_q_vote);
+`else
+  assign ff_tmr_err_0[5:3] = '0;
 `endif
 
 
@@ -402,6 +404,8 @@ module spatz_controller
       vtl_table_wr[id] = {vtl_table_q[id].write, vtl_table_q[id].read};
     end
   end
+`else
+  assign ff_tmr_err_0[9] = 1'b0;
 `endif
 
 
@@ -455,7 +459,7 @@ module spatz_controller
 `endif
 
   // TMR: wrote_result_q (voted value in wrote_result_q, copies wrote_result_q0..2)
-  logic [NrParallelInstructions-1:0] wrote_result_q0, wrote_result_q1, wrote_result_q2;
+  logic [$bits(wrote_result_q)-1:0] wrote_result_q0, wrote_result_q1, wrote_result_q2;
   `FF(wrote_result_q0, wrote_result_d, '0)
   `FF(wrote_result_q1, wrote_result_d, '0)
   `FF(wrote_result_q2, wrote_result_d, '0)
@@ -483,6 +487,10 @@ module spatz_controller
     .a_i(wrote_result_narrowing_q0), .b_i(wrote_result_narrowing_q1), .c_i(wrote_result_narrowing_q2), .majority_o(wrote_result_narrowing_q), .fault_detected_o(ff_tmr_err_0[16]));
 
   always_comb begin : scoreboard
+`ifdef DOUBLE_BW
+    logic intID;
+    int   VRFWriteSize;
+`endif
     // Maintain stated
     read_table_d             = read_table_q;
     write_table_d            = write_table_q;
@@ -505,13 +513,13 @@ module spatz_controller
     narrow_d             = narrow_q;
     vl_cnt_d             = vl_cnt_q;
     vl_max_d             = vl_max_q;
+    intID                = 1'b0;
+    VRFWriteSize         = 0;
 `endif
 
     for (int unsigned port = 0; port < NrVregfilePorts; port++) begin
 `ifdef DOUBLE_BW
       // Calculate the load-store interface id to use here for chaining
-      automatic logic intID;
-
       // For vlsu ports use the write status of the corresponding interface
       if (port inside {SB_VLSU_VS2_RD0, SB_VLSU_VD_RD0, SB_VLSU_VD_WD0}) begin
         intID = 0;
@@ -560,8 +568,6 @@ module spatz_controller
       if (sb_enable_o[port]) begin
         // VFU and VSLDU: intID derived from vl_cnt progress, vl_cnt updated every successful write
         if (port inside {SB_VFU_VD_WD, SB_VSLDU_VD_WD}) begin
-          automatic logic intID;
-          automatic int VRFWriteSize;
           intID        = (vl_cnt_q[sb_id_i[port]] < vl_max_d[sb_id_i[port]]) ? 0 : 1; // vl_max_d: halfway mark
           VRFWriteSize = narrow_q[sb_id_i[port]] ? VRFWordBWidth >> 1 : VRFWordBWidth;
 

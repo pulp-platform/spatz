@@ -375,6 +375,7 @@ module spatz_quadrilatero_cc
     .fpu_status_o            (fpu_status            )
   );
 
+  logic mux_resp_fifo_fault;
   reqrsp_mux #(
     .NrPorts     (2           ),
     .AddrWidth   (AddrWidth   ),
@@ -391,7 +392,8 @@ module spatz_quadrilatero_cc
     .slv_rsp_o ({fp_lsu_mem_rsp, snitch_drsp_q}),
     .mst_req_o (merged_dreq                    ),
     .mst_rsp_i (merged_drsp                    ),
-    .idx_o     (/*not connected*/              )
+    .idx_o     (/*not connected*/              ),
+    .fault_o   (mux_resp_fifo_fault            )
   );
 
   tcdm_req_chan_t [NumMemPortsQuad-1:0] quad_mem_req;
@@ -525,7 +527,7 @@ module spatz_quadrilatero_cc
     assign snitch_tcdm_rsp_dec = quad_tcdm_rsp_i[NumMemPortsQuad];
   end
 
-  assign snitch_correctable_error_o   = core_tmr_fault_o | acc_rsp_tmr_fault | snitch_tcdm_rsp_err[0];
+  assign snitch_correctable_error_o   = core_tmr_fault_o | acc_rsp_tmr_fault | mux_resp_fifo_fault | snitch_tcdm_rsp_err[0];
   assign snitch_uncorrectable_error_o = snitch_tcdm_rsp_err[1];
 
   reqrsp_to_tcdm #( // only for cross clock domain decoupling

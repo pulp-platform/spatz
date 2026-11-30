@@ -450,6 +450,33 @@
 	    name: "CFG_ARRAY",
 	    desc: "Disabled physical row of lane i in bits [4*i+3:4*i]."
 	}]
+     },
+    {
+	name: "TCDM_INIT",
+	desc: '''TCDM hardware initialization. Any write starts the zero-initialization of every
+	TCDM bank. While it runs, the banks grant no access. Reads return the busy status.'''
+	swaccess: "rw",
+	hwaccess: "hrw",
+	hwext: "true",
+	hwqe: "true",
+	fields: [{
+	    bits: "0:0",
+	    name: "TCDM_INIT",
+	    desc: "Write: start the initialization. Read: 1 while any bank is being initialized."
+	}]
+     },
+    {
+	name: "TCDM_SCRUB_INTERVAL",
+	desc: '''TCDM scrubbing interval. Every TCDM bank scrubs one word each SCRUB_INTERVAL
+	cycles. 0 disables the scrubber.'''
+	swaccess: "rw",
+	hwaccess: "hro",
+	resval: "0",
+	fields: [{
+	    bits: "31:0",
+	    name: "SCRUB_INTERVAL",
+	    desc: "Scrubbing interval in cycles, 0 to disable."
+	}]
      }
   ]
 }

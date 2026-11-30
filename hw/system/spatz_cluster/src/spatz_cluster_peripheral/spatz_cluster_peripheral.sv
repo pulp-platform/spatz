@@ -38,8 +38,11 @@ module spatz_cluster_peripheral
   input  dma_events_t                dma_events_i,
   input  snitch_icache_pkg::icache_l0_events_t [NrCores-1:0] icache_events_i,
 
-  output logic [47:0]                perf_counter0_o,
-  output logic [31:0]                quad_cfg_array_o
+  output logic [47:0]                perf_counter_o,
+  output logic [31:0]                quad_cfg_array_o,
+  output logic                       tcdm_init_o,
+  input  logic                       tcdm_init_busy_i,
+  output logic [31:0]                tcdm_scrub_interval_o
 );
 
   // Pipeline register to ease timing.
@@ -246,8 +249,18 @@ module spatz_cluster_peripheral
 
   `FF(perf_counter_q, perf_counter_d, '0, clk_i, rst_ni)
 
-  assign perf_counter0_o = perf_counter_q[0];
+  assign perf_counter_o = perf_counter_q[0];
 
   assign quad_cfg_array_o = reg2hw.quad_cfg_array.q;
+
+  // TCDM initialization: any write to TCDM_INIT gives a one-cycle pulse to the banks.
+  // The read returns the busy status, also high in the cycle of the pulse.
+  logic tcdm_init_q;
+  `FF(tcdm_init_q, reg2hw.tcdm_init.qe, '0, clk_i, rst_ni)
+  assign tcdm_init_o = tcdm_init_q;
+  assign hw2reg.tcdm_init.d = tcdm_init_q | tcdm_init_busy_i;
+
+  // TCDM scrubbing interval
+  assign tcdm_scrub_interval_o = reg2hw.tcdm_scrub_interval.q;
 
 endmodule

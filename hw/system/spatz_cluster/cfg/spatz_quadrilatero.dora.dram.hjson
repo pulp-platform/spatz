@@ -19,7 +19,7 @@
         "cluster_default_axi_user": 1,
         "axi_cdc_enable": false,
         "tcdm": {
-            "size": 128,
+            "size": 256,
             "banks": 32,
             "hyperbanks": 1,
             "misalign": true

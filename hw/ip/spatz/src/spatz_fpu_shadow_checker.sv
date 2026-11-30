@@ -317,16 +317,24 @@ module spatz_fpu_shadow_checker
   logic [LaneCntWidth-1:0] noncomp_num_lanes_comb;
 
   always_comb begin
+    int unsigned w;
+    logic [ElenWidth-1:0] raw_a, raw_b, lane_mask, result_raw;
+    noncomp_decoded_t da, db;
     noncomp_num_lanes_comb = '0;
     for (int lane = 0; lane < MaxLanes; lane++) noncomp_expected_comb[lane] = '0;
+    w          = 0;
+    raw_a      = '0;
+    raw_b      = '0;
+    lane_mask  = '0;
+    result_raw = '0;
+    da         = '0;
+    db         = '0;
 
     if (is_noncomp_op) begin
-      automatic int unsigned w = fp_width(dst_fmt_i);
+      w = fp_width(dst_fmt_i);
       noncomp_num_lanes_comb = LaneCntWidth'(ElenWidth / w);
       for (int lane = 0; lane < MaxLanes; lane++) begin
         if (lane < noncomp_num_lanes_comb) begin
-          automatic logic [ElenWidth-1:0] raw_a, raw_b, lane_mask, result_raw;
-          automatic noncomp_decoded_t da, db;
           raw_a = operand1_i >> (lane * w);
           raw_b = operand2_i >> (lane * w);
           // Decoded ONCE per operand, shared across all four sub-ops below
@@ -393,15 +401,22 @@ module spatz_fpu_shadow_checker
 
   logic noncomp_fault_comb;
   always_comb begin
+    fp_format_e fmt;
+    int unsigned w;
+    logic [ElenWidth-1:0] lane_mask;
+    logic [ElenWidth-1:0] real_raw;
     noncomp_fault_comb = 1'b0;
+    fmt       = fp_format_e'(0);
+    w         = 0;
+    lane_mask = '0;
+    real_raw  = '0;
     if (noncomp_consumed) begin
-      automatic fp_format_e fmt = noncomp_dline[NoncompLatency-1].dst_fmt;
-      automatic int unsigned w = fp_width(fmt);
-      automatic logic [ElenWidth-1:0] lane_mask =
+      fmt = noncomp_dline[NoncompLatency-1].dst_fmt;
+      w   = fp_width(fmt);
+      lane_mask =
         (w == ElenWidth) ? '1 : ((ElenWidth'(1) << w) - ElenWidth'(1));
       for (int lane = 0; lane < MaxLanes; lane++) begin
         if (lane < noncomp_dline[NoncompLatency-1].num_lanes) begin
-          automatic logic [ElenWidth-1:0] real_raw;
           real_raw = (result_i >> (lane * w)) & lane_mask;
           if (real_raw != noncomp_dline[NoncompLatency-1].expected[lane])
             noncomp_fault_comb = 1'b1;
@@ -1044,7 +1059,23 @@ module spatz_fpu_shadow_checker
 
   logic reduced_addmul_fault_comb;
   always_comb begin
+    int unsigned lanes;
+    logic [15:0] real_q;
+    logic [15:0] real_lane;
+    logic [7:0]  real_q8;
+    logic [7:0]  real_lane8;
+    logic        lane_mismatch;
+    logic [7:0]  shadow_byte;
+    logic [15:0] shadow_lane;
     reduced_addmul_fault_comb = 1'b0;
+    lanes         = 0;
+    real_q        = '0;
+    real_lane     = '0;
+    real_q8       = '0;
+    real_lane8    = '0;
+    lane_mismatch = 1'b0;
+    shadow_byte   = '0;
+    shadow_lane   = '0;
 
     if (reduced_addmul_cmp_valid_q) begin
       // The shadow's own tracked instruction id must match the id attached
@@ -1066,7 +1097,6 @@ module spatz_fpu_shadow_checker
       end else begin
         unique case (reduced_addmul_tag_q.real_fmt)
           FP32: begin
-            automatic logic [15:0] real_q;
             real_q = reduced_fp32_to_fp16alt(result_i_q[31:0]);
             if (!reduced_fp32_subnormal(result_i_q[31:0])) begin
               // Bypass-classified instructions get the input-derived
@@ -1082,15 +1112,11 @@ module spatz_fpu_shadow_checker
           end
 
           FP16: begin
-            automatic int unsigned lanes;
             lanes = reduced_addmul_tag_q.vectorial ? 2 : 1;
             for (int lane = 0; lane < 2; lane++) begin
               if (lane < lanes) begin
-                automatic logic [15:0] real_lane;
-                automatic logic [7:0]  real_q;
-                automatic logic        lane_mismatch;
                 real_lane = result_i_q >> (16 * lane);
-                real_q    = reduced_fp16_to_fp8(real_lane);
+                real_q8    = reduced_fp16_to_fp8(real_lane);
                 if (!reduced_fp16_subnormal(real_lane)) begin
                   // Cancellation/subnormal-risk lanes get a plausibility
                   // bound on the real result's own exponent (derived from
@@ -1101,7 +1127,7 @@ module spatz_fpu_shadow_checker
                     lane_mismatch = reduced_fp16_exp_bound_violation(
                       reduced_addmul_tag_q.exp_bound[lane], real_lane);
                   else
-                    lane_mismatch = reduced_mismatch8(reduced_addmul_result_q[8*lane +: 8], real_q, ReducedFp16Ulp);
+                    lane_mismatch = reduced_mismatch8(reduced_addmul_result_q[8*lane +: 8], real_q8, ReducedFp16Ulp);
                 end else begin
                   lane_mismatch = 1'b0;
                 end
@@ -1113,7 +1139,7 @@ module spatz_fpu_shadow_checker
                     lane,
                     reduced_addmul_result[8*lane +: 8],
                     real_lane,
-                    real_q,
+                    real_q8,
                     reduced_addmul_tag_o.real_fmt,
                     reduced_addmul_tag_o.vectorial,
                     result_valid_i,
@@ -1128,19 +1154,16 @@ module spatz_fpu_shadow_checker
           end
 
           FP8: begin
-            automatic int unsigned lanes;
             lanes = reduced_addmul_tag_q.vectorial ? 4 : 1;
             for (int lane = 0; lane < 4; lane++) begin
               if (lane < lanes) begin
-                automatic logic [7:0] real_lane;
-                automatic logic [7:0] shadow_byte;
-                real_lane   = result_i_q >> (8 * lane);
+                real_lane8   = result_i_q >> (8 * lane);
                 shadow_byte = reduced_addmul_result_q[8*lane +: 8];
                 // Uniform EXACT compare (sign+exp+both mantissa bits), every
                 // lane -- no bypass classification (see ReducedFp8ExactTol's
                 // comment for why exact precision doesn't need one).
-                if (!reduced_fp8_subnormal(real_lane) &&
-                    reduced_mismatch8(shadow_byte, real_lane, ReducedFp8ExactTol)) begin
+                if (!reduced_fp8_subnormal(real_lane8) &&
+                    reduced_mismatch8(shadow_byte, real_lane8, ReducedFp8ExactTol)) begin
                   reduced_addmul_fault_comb = 1'b1;
                 //   `ifndef SYNTHESIS
                 //     $display(
@@ -1159,12 +1182,9 @@ module spatz_fpu_shadow_checker
           end
 
           FP16ALT: begin
-            automatic int unsigned lanes;
             lanes = reduced_addmul_tag_q.vectorial ? 2 : 1;
             for (int lane = 0; lane < 2; lane++) begin
               if (lane < lanes) begin
-                automatic logic [15:0] real_lane;
-                automatic logic [15:0] shadow_lane;
                 real_lane   = result_i_q >> (16 * lane);
                 shadow_lane = reduced_addmul_result_q[16*lane +: 16];
                 // Uniform EXACT compare (sign+exp+both mantissa bits), every

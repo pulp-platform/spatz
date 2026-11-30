@@ -287,6 +287,13 @@ module spatz_cluster_peripheral_reg_top #(
   logic [31:0] quad_cfg_array_qs;
   logic [31:0] quad_cfg_array_wd;
   logic quad_cfg_array_we;
+  logic tcdm_init_qs;
+  logic tcdm_init_wd;
+  logic tcdm_init_we;
+  logic tcdm_init_re;
+  logic [31:0] tcdm_scrub_interval_qs;
+  logic [31:0] tcdm_scrub_interval_wd;
+  logic tcdm_scrub_interval_we;
 
   // Register instances
 
@@ -2180,9 +2187,52 @@ module spatz_cluster_peripheral_reg_top #(
   );
 
 
+  // R[tcdm_init]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (1)
+  ) u_tcdm_init (
+    .re     (tcdm_init_re),
+    .we     (tcdm_init_we),
+    .wd     (tcdm_init_wd),
+    .d      (hw2reg.tcdm_init.d),
+    .qre    (),
+    .qe     (reg2hw.tcdm_init.qe),
+    .q      (reg2hw.tcdm_init.q ),
+    .qs     (tcdm_init_qs)
+  );
 
 
-  logic [13:0] addr_hit;
+  // R[tcdm_scrub_interval]: V(False)
+
+  prim_subreg #(
+    .DW      (32),
+    .SWACCESS("RW"),
+    .RESVAL  (32'h0)
+  ) u_tcdm_scrub_interval (
+    .clk_i   (clk_i    ),
+    .rst_ni  (rst_ni  ),
+
+    // from register interface
+    .we     (tcdm_scrub_interval_we),
+    .wd     (tcdm_scrub_interval_wd),
+
+    // from internal hardware
+    .de     (1'b0),
+    .d      ('0  ),
+
+    // to internal hardware
+    .qe     (),
+    .q      (reg2hw.tcdm_scrub_interval.q ),
+
+    // to register interface (read)
+    .qs     (tcdm_scrub_interval_qs)
+  );
+
+
+
+
+  logic [15:0] addr_hit;
   always_comb begin
     addr_hit = '0;
     addr_hit[ 0] = (reg_addr == SPATZ_CLUSTER_PERIPHERAL_PERF_COUNTER_ENABLE_0_OFFSET);
@@ -2199,6 +2249,8 @@ module spatz_cluster_peripheral_reg_top #(
     addr_hit[11] = (reg_addr == SPATZ_CLUSTER_PERIPHERAL_CLUSTER_BOOT_CONTROL_OFFSET);
     addr_hit[12] = (reg_addr == SPATZ_CLUSTER_PERIPHERAL_CLUSTER_EOC_EXIT_OFFSET);
     addr_hit[13] = (reg_addr == SPATZ_CLUSTER_PERIPHERAL_QUAD_CFG_ARRAY_OFFSET);
+    addr_hit[14] = (reg_addr == SPATZ_CLUSTER_PERIPHERAL_TCDM_INIT_OFFSET);
+    addr_hit[15] = (reg_addr == SPATZ_CLUSTER_PERIPHERAL_TCDM_SCRUB_INTERVAL_OFFSET);
   end
 
   assign addrmiss = (reg_re || reg_we) ? ~|addr_hit : 1'b0 ;
@@ -2219,7 +2271,9 @@ module spatz_cluster_peripheral_reg_top #(
                (addr_hit[10] & (|(SPATZ_CLUSTER_PERIPHERAL_PERMIT[10] & ~reg_be))) |
                (addr_hit[11] & (|(SPATZ_CLUSTER_PERIPHERAL_PERMIT[11] & ~reg_be))) |
                (addr_hit[12] & (|(SPATZ_CLUSTER_PERIPHERAL_PERMIT[12] & ~reg_be))) |
-               (addr_hit[13] & (|(SPATZ_CLUSTER_PERIPHERAL_PERMIT[13] & ~reg_be)))));
+               (addr_hit[13] & (|(SPATZ_CLUSTER_PERIPHERAL_PERMIT[13] & ~reg_be))) |
+               (addr_hit[14] & (|(SPATZ_CLUSTER_PERIPHERAL_PERMIT[14] & ~reg_be))) |
+               (addr_hit[15] & (|(SPATZ_CLUSTER_PERIPHERAL_PERMIT[15] & ~reg_be)))));
   end
 
   assign perf_counter_enable_0_cycle_0_we = addr_hit[0] & reg_we & !reg_error;
@@ -2445,6 +2499,13 @@ module spatz_cluster_peripheral_reg_top #(
   assign quad_cfg_array_we = addr_hit[13] & reg_we & !reg_error;
   assign quad_cfg_array_wd = reg_wdata[31:0];
 
+  assign tcdm_init_we = addr_hit[14] & reg_we & !reg_error;
+  assign tcdm_init_wd = reg_wdata[0];
+  assign tcdm_init_re = addr_hit[14] & reg_re & !reg_error;
+
+  assign tcdm_scrub_interval_we = addr_hit[15] & reg_we & !reg_error;
+  assign tcdm_scrub_interval_wd = reg_wdata[31:0];
+
   // Read data return
   always_comb begin
     reg_rdata_next = '0;
@@ -2563,6 +2624,14 @@ module spatz_cluster_peripheral_reg_top #(
 
       addr_hit[13]: begin
         reg_rdata_next[31:0] = quad_cfg_array_qs;
+      end
+
+      addr_hit[14]: begin
+        reg_rdata_next[0] = tcdm_init_qs;
+      end
+
+      addr_hit[15]: begin
+        reg_rdata_next[31:0] = tcdm_scrub_interval_qs;
       end
 
       default: begin

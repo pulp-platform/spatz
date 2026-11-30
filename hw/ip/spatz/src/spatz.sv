@@ -849,6 +849,7 @@ assign vfu_uncorrectable_error_o = vfu_uncorrectable_error_internal | vfu_buf_ec
   assign dec_ded_err[VLSU_VS2_RD1] = '0;
   assign vrf_wdata[VLSU_VD_WD0]    = '0;
   assign vrf_wdata[VLSU_VD_WD1]    = '0;
+  assign vlsu_prev_tmr_fault       = '0;
 `else
   // VLSU read ports: raw ECC consumed directly inside VLSU; stub decoded data.
   // VS2_RD errors are now driven by VLSU outputs above; VD_RD is store-source only.

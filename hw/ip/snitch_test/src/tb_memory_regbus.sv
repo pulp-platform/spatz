@@ -66,8 +66,10 @@ module tb_memory_regbus #(
 
   // Handle read requests combinatorial on the register bus.
   always_comb begin
+    byte data[NumBytes];
+    regb.rdata = '0;
+    data       = '{default: 0};
     if (regb.valid) begin
-      automatic byte data[NumBytes];
       tb_memory_read((regb.addr >> BusAlign) << BusAlign, NumBytes, data);
       for (int i = 0; i < NumBytes; i++) begin
         regb.rdata[i*8+:8] = data[i];

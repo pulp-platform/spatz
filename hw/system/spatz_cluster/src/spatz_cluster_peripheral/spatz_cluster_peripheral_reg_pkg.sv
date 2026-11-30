@@ -156,6 +156,15 @@ package spatz_cluster_peripheral_reg_pkg;
   } spatz_cluster_peripheral_reg2hw_quad_cfg_array_reg_t;
 
   typedef struct packed {
+    logic        q;
+    logic        qe;
+  } spatz_cluster_peripheral_reg2hw_tcdm_init_reg_t;
+
+  typedef struct packed {
+    logic [31:0] q;
+  } spatz_cluster_peripheral_reg2hw_tcdm_scrub_interval_reg_t;
+
+  typedef struct packed {
     logic [47:0] d;
   } spatz_cluster_peripheral_hw2reg_perf_counter_mreg_t;
 
@@ -163,25 +172,32 @@ package spatz_cluster_peripheral_reg_pkg;
     logic [31:0] d;
   } spatz_cluster_peripheral_hw2reg_hw_barrier_reg_t;
 
+  typedef struct packed {
+    logic        d;
+  } spatz_cluster_peripheral_hw2reg_tcdm_init_reg_t;
+
   // Register -> HW type
   typedef struct packed {
-    spatz_cluster_peripheral_reg2hw_perf_counter_enable_mreg_t [1:0] perf_counter_enable; // [375:314]
-    spatz_cluster_peripheral_reg2hw_hart_select_mreg_t [1:0] hart_select; // [313:294]
-    spatz_cluster_peripheral_reg2hw_perf_counter_mreg_t [1:0] perf_counter; // [293:196]
-    spatz_cluster_peripheral_reg2hw_cl_clint_set_reg_t cl_clint_set; // [195:163]
-    spatz_cluster_peripheral_reg2hw_cl_clint_clear_reg_t cl_clint_clear; // [162:130]
-    spatz_cluster_peripheral_reg2hw_hw_barrier_reg_t hw_barrier; // [129:98]
-    spatz_cluster_peripheral_reg2hw_icache_prefetch_enable_reg_t icache_prefetch_enable; // [97:97]
-    spatz_cluster_peripheral_reg2hw_spatz_status_reg_t spatz_status; // [96:96]
-    spatz_cluster_peripheral_reg2hw_cluster_boot_control_reg_t cluster_boot_control; // [95:64]
-    spatz_cluster_peripheral_reg2hw_cluster_eoc_exit_reg_t cluster_eoc_exit; // [63:32]
-    spatz_cluster_peripheral_reg2hw_quad_cfg_array_reg_t quad_cfg_array; // [31:0]
+    spatz_cluster_peripheral_reg2hw_perf_counter_enable_mreg_t [1:0] perf_counter_enable; // [409:348]
+    spatz_cluster_peripheral_reg2hw_hart_select_mreg_t [1:0] hart_select; // [347:328]
+    spatz_cluster_peripheral_reg2hw_perf_counter_mreg_t [1:0] perf_counter; // [327:230]
+    spatz_cluster_peripheral_reg2hw_cl_clint_set_reg_t cl_clint_set; // [229:197]
+    spatz_cluster_peripheral_reg2hw_cl_clint_clear_reg_t cl_clint_clear; // [196:164]
+    spatz_cluster_peripheral_reg2hw_hw_barrier_reg_t hw_barrier; // [163:132]
+    spatz_cluster_peripheral_reg2hw_icache_prefetch_enable_reg_t icache_prefetch_enable; // [131:131]
+    spatz_cluster_peripheral_reg2hw_spatz_status_reg_t spatz_status; // [130:130]
+    spatz_cluster_peripheral_reg2hw_cluster_boot_control_reg_t cluster_boot_control; // [129:98]
+    spatz_cluster_peripheral_reg2hw_cluster_eoc_exit_reg_t cluster_eoc_exit; // [97:66]
+    spatz_cluster_peripheral_reg2hw_quad_cfg_array_reg_t quad_cfg_array; // [65:34]
+    spatz_cluster_peripheral_reg2hw_tcdm_init_reg_t tcdm_init; // [33:32]
+    spatz_cluster_peripheral_reg2hw_tcdm_scrub_interval_reg_t tcdm_scrub_interval; // [31:0]
   } spatz_cluster_peripheral_reg2hw_t;
 
   // HW -> register type
   typedef struct packed {
-    spatz_cluster_peripheral_hw2reg_perf_counter_mreg_t [1:0] perf_counter; // [127:32]
-    spatz_cluster_peripheral_hw2reg_hw_barrier_reg_t hw_barrier; // [31:0]
+    spatz_cluster_peripheral_hw2reg_perf_counter_mreg_t [1:0] perf_counter; // [128:33]
+    spatz_cluster_peripheral_hw2reg_hw_barrier_reg_t hw_barrier; // [32:1]
+    spatz_cluster_peripheral_hw2reg_tcdm_init_reg_t tcdm_init; // [0:0]
   } spatz_cluster_peripheral_hw2reg_t;
 
   // Register offsets
@@ -199,6 +215,8 @@ package spatz_cluster_peripheral_reg_pkg;
   parameter logic [BlockAw-1:0] SPATZ_CLUSTER_PERIPHERAL_CLUSTER_BOOT_CONTROL_OFFSET = 7'h 58;
   parameter logic [BlockAw-1:0] SPATZ_CLUSTER_PERIPHERAL_CLUSTER_EOC_EXIT_OFFSET = 7'h 60;
   parameter logic [BlockAw-1:0] SPATZ_CLUSTER_PERIPHERAL_QUAD_CFG_ARRAY_OFFSET = 7'h 68;
+  parameter logic [BlockAw-1:0] SPATZ_CLUSTER_PERIPHERAL_TCDM_INIT_OFFSET = 7'h 70;
+  parameter logic [BlockAw-1:0] SPATZ_CLUSTER_PERIPHERAL_TCDM_SCRUB_INTERVAL_OFFSET = 7'h 78;
 
   // Reset values for hwext registers and their fields
   parameter logic [47:0] SPATZ_CLUSTER_PERIPHERAL_PERF_COUNTER_0_RESVAL = 48'h 0;
@@ -206,6 +224,7 @@ package spatz_cluster_peripheral_reg_pkg;
   parameter logic [31:0] SPATZ_CLUSTER_PERIPHERAL_CL_CLINT_SET_RESVAL = 32'h 0;
   parameter logic [31:0] SPATZ_CLUSTER_PERIPHERAL_CL_CLINT_CLEAR_RESVAL = 32'h 0;
   parameter logic [31:0] SPATZ_CLUSTER_PERIPHERAL_HW_BARRIER_RESVAL = 32'h 0;
+  parameter logic [0:0] SPATZ_CLUSTER_PERIPHERAL_TCDM_INIT_RESVAL = 1'h 0;
 
   // Register index
   typedef enum int {
@@ -222,11 +241,13 @@ package spatz_cluster_peripheral_reg_pkg;
     SPATZ_CLUSTER_PERIPHERAL_SPATZ_STATUS,
     SPATZ_CLUSTER_PERIPHERAL_CLUSTER_BOOT_CONTROL,
     SPATZ_CLUSTER_PERIPHERAL_CLUSTER_EOC_EXIT,
-    SPATZ_CLUSTER_PERIPHERAL_QUAD_CFG_ARRAY
+    SPATZ_CLUSTER_PERIPHERAL_QUAD_CFG_ARRAY,
+    SPATZ_CLUSTER_PERIPHERAL_TCDM_INIT,
+    SPATZ_CLUSTER_PERIPHERAL_TCDM_SCRUB_INTERVAL
   } spatz_cluster_peripheral_id_e;
 
   // Register width information to check illegal writes
-  parameter logic [3:0] SPATZ_CLUSTER_PERIPHERAL_PERMIT [14] = '{
+  parameter logic [3:0] SPATZ_CLUSTER_PERIPHERAL_PERMIT [16] = '{
     4'b 1111, // index[ 0] SPATZ_CLUSTER_PERIPHERAL_PERF_COUNTER_ENABLE_0
     4'b 1111, // index[ 1] SPATZ_CLUSTER_PERIPHERAL_PERF_COUNTER_ENABLE_1
     4'b 0011, // index[ 2] SPATZ_CLUSTER_PERIPHERAL_HART_SELECT_0
@@ -240,7 +261,9 @@ package spatz_cluster_peripheral_reg_pkg;
     4'b 0001, // index[10] SPATZ_CLUSTER_PERIPHERAL_SPATZ_STATUS
     4'b 1111, // index[11] SPATZ_CLUSTER_PERIPHERAL_CLUSTER_BOOT_CONTROL
     4'b 1111, // index[12] SPATZ_CLUSTER_PERIPHERAL_CLUSTER_EOC_EXIT
-    4'b 1111  // index[13] SPATZ_CLUSTER_PERIPHERAL_QUAD_CFG_ARRAY
+    4'b 1111, // index[13] SPATZ_CLUSTER_PERIPHERAL_QUAD_CFG_ARRAY
+    4'b 0001, // index[14] SPATZ_CLUSTER_PERIPHERAL_TCDM_INIT
+    4'b 1111  // index[15] SPATZ_CLUSTER_PERIPHERAL_TCDM_SCRUB_INTERVAL
   };
 
 endpackage

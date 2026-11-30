@@ -326,7 +326,7 @@ assign lsu_qdataC = $unsigned(lsu_qdata_iC);
 
 always_comb
   begin
-    unique case (lsu_qaddr_iA[DataAlign - 1:0])
+    unique case (3'(lsu_qaddr_iA[DataAlign - 1:0]))
       3'b000 : data_qdataA = lsu_qdataA;
       3'b001 : data_qdataA = {lsu_qdataA[55:0], lsu_qdataA[63:56]};
       3'b010 : data_qdataA = {lsu_qdataA[47:0], lsu_qdataA[63:48]};
@@ -341,7 +341,7 @@ always_comb
 
 always_comb
   begin
-    unique case (lsu_qaddr_iB[DataAlign - 1:0])
+    unique case (3'(lsu_qaddr_iB[DataAlign - 1:0]))
       3'b000 : data_qdataB = lsu_qdataB;
       3'b001 : data_qdataB = {lsu_qdataB[55:0], lsu_qdataB[63:56]};
       3'b010 : data_qdataB = {lsu_qdataB[47:0], lsu_qdataB[63:48]};
@@ -356,7 +356,7 @@ always_comb
 
 always_comb
   begin
-    unique case (lsu_qaddr_iC[DataAlign - 1:0])
+    unique case (3'(lsu_qaddr_iC[DataAlign - 1:0]))
       3'b000 : data_qdataC = lsu_qdataC;
       3'b001 : data_qdataC = {lsu_qdataC[55:0], lsu_qdataC[63:56]};
       3'b010 : data_qdataC = {lsu_qdataC[47:0], lsu_qdataC[63:48]};
