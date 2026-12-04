@@ -14,7 +14,9 @@ module spatz_vfu
   import cf_math_pkg::idx_width;
   import fpnew_pkg::*; #(
     /// FPU configuration.
-    parameter fpu_implementation_t FPUImplementation = fpu_implementation_t'(0)
+    parameter fpu_implementation_t FPUImplementation = fpu_implementation_t'(0),
+    /// Threads issuing to this Spatz (2 with DualThread); FP exception flags are kept per thread
+    parameter int unsigned         NrThreads         = 1
   ) (
     input  logic             clk_i,
     input  logic             rst_ni,
@@ -41,7 +43,7 @@ module spatz_vfu
     input  vrf_data_t  [2:0] vrf_rdata_i,
     input  logic       [2:0] vrf_rvalid_i,
     // FPU side channel
-    output status_t          fpu_status_o
+    output status_t [NrThreads-1:0] fpu_status_o
   );
 
 // Include FF
@@ -1013,8 +1015,25 @@ module spatz_vfu
     // Operands waiting in the FPU input register
     logic [N_FPU-1:0] fpu_in_pending;
 
-    status_t [N_FPU-1:0] fpu_status_d, fpu_status_q;
-    `FF(fpu_status_q, fpu_status_d, '0)
+    status_t [N_FPU-1:0] fpu_status_d;
+
+    // Exception flags of the FPU results taken this cycle, credited to the thread of their
+    // instruction (all lanes run the same instruction: lane 0's tag)
+    status_t [NrThreads-1:0] fpu_thread_status_d, fpu_thread_status_q;
+    `FF(fpu_thread_status_q, fpu_thread_status_d, '0)
+
+    always_comb begin : fpu_thread_status
+      fpu_thread_status_d = '0;
+      for (int unsigned t = 0; t < NrThreads; t++) begin
+        if (fpu_result_valid[0] && result_ready && (fpu_result_tag.thid == t[0])) begin
+          for (int unsigned fpu = 0; fpu < N_FPU; fpu++) begin
+            fpu_thread_status_d[t] |= fpu_status_d[fpu];
+          end
+        end
+      end
+    end
+
+    assign fpu_status_o = fpu_thread_status_q;
 
     always_comb begin: gen_decoder
       fpu_op           = fpnew_pkg::FMADD;
@@ -1027,10 +1046,6 @@ module spatz_vfu
       fpu_src_fmt      = fpnew_pkg::FP32;
       fpu_dst_fmt      = fpnew_pkg::FP32;
       fpu_int_fmt      = fpnew_pkg::INT32;
-
-      fpu_status_o = '0;
-      for (int fpu = 0; fpu < N_FPU; fpu++)
-        fpu_status_o |= fpu_status_q[fpu];
 
       if (FPU) begin
         unique case (spatz_req.vtype.vsew)

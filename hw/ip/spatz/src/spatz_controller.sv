@@ -39,6 +39,8 @@ module spatz_controller
     // A new instruction for the VLSU / VFU would leave the request buffer right away
     output logic                                   issue_vlsu_ready_o,
     output logic                                   issue_vfu_ready_o,
+    // An instruction is buffered or not yet retired by its unit
+    output logic                                   busy_o,
     // FPU untimed sidechannel
     input  roundmode_e                             fpu_rnd_mode_i,
     input  fmt_mode_t                              fpu_fmt_mode_i,
@@ -439,6 +441,8 @@ module spatz_controller
   assign issue_vlsu_ready_o = vlsu_req_ready_i & ~running_insn_full;
   assign issue_vfu_ready_o  = vfu_req_ready_i & ~running_insn_full;
 
+  assign busy_o = req_buffer_valid || (|running_insn_q);
+
   // Issue new operation to execution units
   always_comb begin : ex_issue
     retire_csr = 1'b0;
@@ -517,9 +521,11 @@ module spatz_controller
   always_comb begin : acc_issue_resp
     issue_rsp_o = '0;
 
-    // Is there something of this thread running on Spatz? If so, prevent Snitch from reading the
-    // fcsr register
-    issue_rsp_o.isfloat = |(running_insn_q & (issue_thid_i ? running_thid_q : ~running_thid_q));
+    // Is there something of this thread running or waiting in the request buffer (not yet
+    // dispatched, e.g. behind the other thread)? If so, prevent Snitch from reading the fcsr
+    issue_rsp_o.isfloat = |(running_insn_q & (issue_thid_i ? running_thid_q : ~running_thid_q)) ||
+                          (req_buffer_valid && req_thid == issue_thid_i &&
+                           buffer_spatz_req.ex_unit != CON);
 
     // We have a new valid instruction
     if (decoder_rsp_valid && !decoder_rsp.instr_illegal) begin

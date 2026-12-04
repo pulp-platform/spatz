@@ -59,6 +59,8 @@ module spatz import spatz_pkg::*; import rvv_pkg::*; import fpnew_pkg::*; #(
     // A new VLSU / VFU instruction would be accepted by its unit right away
     output logic                              issue_vlsu_ready_o,
     output logic                              issue_vfu_ready_o,
+    // An instruction is buffered or still executing (e.g. drain before a VRF mode switch)
+    output logic                              busy_o,
     // Memory Request
     output spatz_mem_req_t   [NrMemPorts-1:0] spatz_mem_req_o,
     output logic             [NrMemPorts-1:0] spatz_mem_req_valid_o,
@@ -85,7 +87,8 @@ module spatz import spatz_pkg::*; import rvv_pkg::*; import fpnew_pkg::*; #(
     // FPU side channel
     input  roundmode_e                        fpu_rnd_mode_i,
     input  fmt_mode_t                         fpu_fmt_mode_i,
-    output status_t                           fpu_status_o
+    // FP exception flags per thread (one entry without DualThread)
+    output status_t           [DualThread:0]  fpu_status_o
   );
 
   ////////////////
@@ -295,6 +298,7 @@ module spatz import spatz_pkg::*; import rvv_pkg::*; import fpnew_pkg::*; #(
     .rsp_thid_o       (resp_thid       ),
     .issue_vlsu_ready_o(issue_vlsu_ready_o),
     .issue_vfu_ready_o (issue_vfu_ready_o ),
+    .busy_o            (busy_o            ),
     // FPU side channel
     .fpu_rnd_mode_i   (fpu_rnd_mode_i  ),
     .fpu_fmt_mode_i   (fpu_fmt_mode_i  ),
@@ -326,7 +330,8 @@ module spatz import spatz_pkg::*; import rvv_pkg::*; import fpnew_pkg::*; #(
   /////////
 
   spatz_vfu #(
-    .FPUImplementation(FPUImplementation)
+    .FPUImplementation(FPUImplementation),
+    .NrThreads        (DualThread ? 2 : 1)
   ) i_vfu (
     .clk_i            (clk_i                                                   ),
     .rst_ni           (rst_ni                                                  ),
