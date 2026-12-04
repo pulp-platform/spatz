@@ -14,11 +14,15 @@ module spatz_vfu
   import cf_math_pkg::idx_width;
   import fpnew_pkg::*; #(
     /// FPU configuration.
-    parameter fpu_implementation_t FPUImplementation = fpu_implementation_t'(0)
+    parameter fpu_implementation_t FPUImplementation = fpu_implementation_t'(0),
+    /// Threads issuing to this Spatz (2 with DualThread); FP exception flags are kept per thread
+    parameter int unsigned         NrThreads         = 1
   ) (
     input  logic             clk_i,
     input  logic             rst_ni,
     input  logic [31:0]      hart_id_i,
+    // Dual-thread VRF layout: a vreg holds half as many words
+    input  logic             dual_mode_i,
     // Spatz req
     input  spatz_req_t       spatz_req_i,
     input  logic             spatz_req_valid_i,
@@ -39,7 +43,7 @@ module spatz_vfu
     input  vrf_data_t  [2:0] vrf_rdata_i,
     input  logic       [2:0] vrf_rvalid_i,
     // FPU side channel
-    output status_t          fpu_status_o
+    output status_t [NrThreads-1:0] fpu_status_o
   );
 
 // Include FF
@@ -48,6 +52,7 @@ module spatz_vfu
   // Instruction tag (propagated together with the operands through the pipelines)
   typedef struct packed {
     spatz_id_t id;
+    logic thid;
 
     vew_e vsew;
     vlen_t vstart;
@@ -297,6 +302,7 @@ module spatz_vfu
     if ((result_tag.last && fu_word_complete && (reduction_state_q inside {Reduction_NormalExecution, Reduction_Wait} || !result_tag.reduction)) || reduction_done) begin
       // On reduction_done the retiring op is spatz_req, and a reduction emits a vector response
       vfu_rsp_o.id      = reduction_done ? spatz_req.id : result_tag.id;
+      vfu_rsp_o.thid    = reduction_done ? spatz_req.thid : result_tag.thid;
       vfu_rsp_o.rd      = result_tag.vd_addr[GPRWidth-1:0];
       vfu_rsp_o.wb      = result_tag.wb && !reduction_done;
       vfu_rsp_o.result  = (result_tag.wb && !reduction_done) ? scalar_result : '0;
@@ -714,6 +720,10 @@ module spatz_vfu
   vrf_addr_t [2:0] vreg_addr_q, vreg_addr_d;
   `FF(vreg_addr_q, vreg_addr_d, '0)
 
+  // Thread bit of the dual-thread VRF address
+  vrf_addr_t thid_addr;
+  assign thid_addr = {spatz_req.thid, {($bits(vrf_addr_t)-1){1'b0}}};
+
   // Calculate new vector register address
   always_comb begin : vreg_addr_proc
     vreg_addr_d = vreg_addr_q;
@@ -724,6 +734,7 @@ module spatz_vfu
     // Tag (propagated with the operations)
     input_tag = '{
       id             : spatz_req.id,
+      thid           : spatz_req.thid,
       vsew           : spatz_req.vtype.vsew,
       vstart         : spatz_req.vstart,
       vd_addr        : spatz_req.op_arith.is_scalar ? vrf_addr_t'(spatz_req.rd) : vreg_addr_q[2],
@@ -735,9 +746,13 @@ module spatz_vfu
     };
 
     if (spatz_req_valid && vl_q == '0) begin
-      vreg_addr_d[0] = (spatz_req.vs2 + vstart) << $clog2(NrWordsPerVector);
-      vreg_addr_d[1] = (spatz_req.vs1 + vstart) << $clog2(NrWordsPerVector);
-      vreg_addr_d[2] = (spatz_req.vd + vstart) << $clog2(NrWordsPerVector);
+      // In the dual-thread layout the address MSB selects the thread's half of the VRF
+      vreg_addr_d[0] = dual_mode_i ? ((spatz_req.vs2 + vstart) << ($clog2(NrWordsPerVector) - 1)) | thid_addr :
+                                     (spatz_req.vs2 + vstart) << $clog2(NrWordsPerVector);
+      vreg_addr_d[1] = dual_mode_i ? ((spatz_req.vs1 + vstart) << ($clog2(NrWordsPerVector) - 1)) | thid_addr :
+                                     (spatz_req.vs1 + vstart) << $clog2(NrWordsPerVector);
+      vreg_addr_d[2] = dual_mode_i ? ((spatz_req.vd + vstart) << ($clog2(NrWordsPerVector) - 1)) | thid_addr :
+                                     (spatz_req.vd + vstart) << $clog2(NrWordsPerVector);
 
       // Direct feedthrough
       vrf_raddr_o = vreg_addr_d;
@@ -1000,8 +1015,25 @@ module spatz_vfu
     // Operands waiting in the FPU input register
     logic [N_FPU-1:0] fpu_in_pending;
 
-    status_t [N_FPU-1:0] fpu_status_d, fpu_status_q;
-    `FF(fpu_status_q, fpu_status_d, '0)
+    status_t [N_FPU-1:0] fpu_status_d;
+
+    // Exception flags of the FPU results taken this cycle, credited to the thread of their
+    // instruction (all lanes run the same instruction: lane 0's tag)
+    status_t [NrThreads-1:0] fpu_thread_status_d, fpu_thread_status_q;
+    `FF(fpu_thread_status_q, fpu_thread_status_d, '0)
+
+    always_comb begin : fpu_thread_status
+      fpu_thread_status_d = '0;
+      for (int unsigned t = 0; t < NrThreads; t++) begin
+        if (fpu_result_valid[0] && result_ready && (fpu_result_tag.thid == t[0])) begin
+          for (int unsigned fpu = 0; fpu < N_FPU; fpu++) begin
+            fpu_thread_status_d[t] |= fpu_status_d[fpu];
+          end
+        end
+      end
+    end
+
+    assign fpu_status_o = fpu_thread_status_q;
 
     always_comb begin: gen_decoder
       fpu_op           = fpnew_pkg::FMADD;
@@ -1014,10 +1046,6 @@ module spatz_vfu
       fpu_src_fmt      = fpnew_pkg::FP32;
       fpu_dst_fmt      = fpnew_pkg::FP32;
       fpu_int_fmt      = fpnew_pkg::INT32;
-
-      fpu_status_o = '0;
-      for (int fpu = 0; fpu < N_FPU; fpu++)
-        fpu_status_o |= fpu_status_q[fpu];
 
       if (FPU) begin
         unique case (spatz_req.vtype.vsew)

@@ -10,11 +10,14 @@ module spatz_vrf
   import spatz_pkg::*;
   #(
     parameter int unsigned NrReadPorts  = 5,
-    parameter int unsigned NrWritePorts = 3
+    parameter int unsigned NrWritePorts = 3,
+    parameter bit          DualThread   = 1'b0
   ) (
     input  logic                         clk_i,
     input  logic                         rst_ni,
     input  logic                         testmode_i,
+    // Dual-thread layout
+    input  logic                         dual_mode_i,
     // Write ports
     input  vrf_addr_t [NrWritePorts-1:0] waddr_i,
     input  vrf_data_t [NrWritePorts-1:0] wdata_i,
@@ -42,13 +45,20 @@ module spatz_vrf
 
   typedef logic [$bits(vrf_addr_t)-$clog2(NrVRFBanks)-1:0] vregfile_addr_t;
 
+  // Single-thread layout: addr = {vreg, word}, the row is the vreg.
+  // Dual-thread layout: addr = {thid, vreg, word[0]} (half as many words per vreg); thread t owns
+  // the rows [t*NrWordsPerBank/2, (t+1)*NrWordsPerBank/2), and each row holds two vregs of one
+  // thread.
+  //   row  = {thid, vreg[4:1]}   bank = {vreg[0], word[0]} + vreg[4:3]
+  // In both layouts the row is the address without its bank bits.
   function automatic logic [$clog2(NrWordsPerBank)-1:0] f_vreg(vrf_addr_t addr);
     f_vreg = addr[$clog2(NrVRFWords)-1:$clog2(NrVRFBanks)];
   endfunction: f_vreg
 
-  function automatic logic [$clog2(NrVRFBanks)-1:0] f_bank(vrf_addr_t addr);
+  function automatic logic [$clog2(NrVRFBanks)-1:0] f_bank(vrf_addr_t addr, logic dual);
     // Is this vreg divisible by eight?
-    automatic logic [1:0] vreg8 = addr[$clog2(8*NrWordsPerVector) +: 2];
+    automatic logic [1:0] vreg8 = dual ? addr[$clog2(4*NrWordsPerVector) +: 2] :
+                                         addr[$clog2(8*NrWordsPerVector) +: 2];
 
     // Barber's pole. Advance the starting bank of each vector by one every eight vector registers.
     f_bank = addr[$clog2(NrVRFBanks)-1:0] + vreg8;
@@ -76,7 +86,7 @@ module spatz_vrf
   always_comb begin: gen_write_request
     for (int bank = 0; bank < NrVRFBanks; bank++) begin
       for (int port = 0; port < NrWritePorts; port++) begin
-        write_request[bank][port] = we_i[port] && f_bank(waddr_i[port]) == bank;
+        write_request[bank][port] = we_i[port] && f_bank(waddr_i[port], dual_mode_i) == bank;
       end
     end
   end: gen_write_request
@@ -122,7 +132,7 @@ module spatz_vrf
   always_comb begin: gen_read_request
     for (int bank = 0; bank < NrVRFBanks; bank++) begin
       for (int port = 0; port < NrReadPorts; port++) begin
-        read_request[bank][port] = re_i[port] && f_bank(raddr_i[port]) == bank;
+        read_request[bank][port] = re_i[port] && f_bank(raddr_i[port], dual_mode_i) == bank;
       end
     end
   end: gen_read_request
@@ -214,5 +224,9 @@ module spatz_vrf
 
   if (NrReadPorts / NrReadPortsPerBank > NrVRFBanks)
     $error("[spatz_vrf] The number of vregfile banks needs to be increased to handle the number of read ports.");
+
+  // The dual-thread layout puts the words of two half-length vregs in one row of all banks
+  if (DualThread && (NrVRFBanks != NrWordsPerVector || NrVRFBanks < 4))
+    $error("[spatz_vrf] The dual-thread layout needs NrVRFBanks == NrWordsPerVector >= 4.");
 
 endmodule : spatz_vrf

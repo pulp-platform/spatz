@@ -13,6 +13,8 @@
 // back again. Finally, the Vector Register File (VRF) is the main register file
 // that stores all of the currently used vectors close to the execution units.
 
+`include "common_cells/registers.svh"
+
 module spatz import spatz_pkg::*; import rvv_pkg::*; import fpnew_pkg::*; #(
     parameter int                  unsigned NrMemPorts          = 1,
     parameter bit                           RegisterRsp         = 0,
@@ -28,6 +30,10 @@ module spatz import spatz_pkg::*; import rvv_pkg::*; import fpnew_pkg::*; #(
     parameter type                          spatz_rsp_t         = logic,
     /// FPU configuration.
     parameter fpu_implementation_t          FPUImplementation   = fpu_implementation_t'(0),
+    /// Dual-thread support: in dual mode the VRF is split between two threads
+    parameter bit                           DualThread          = 1'b0,
+    /// The FPU sequencer (scalar FP registers, FP loads/stores) sits outside Spatz, one per core
+    parameter bit                           ExtFpuSequencer     = 1'b0,
     // Derived parameters. DO NOT CHANGE!
     parameter int                  unsigned NumOutstandingLoads = 8
   ) (
@@ -35,6 +41,11 @@ module spatz import spatz_pkg::*; import rvv_pkg::*; import fpnew_pkg::*; #(
     input  logic                              rst_ni,
     input  logic                              testmode_i,
     input  logic             [31:0]           hart_id_i,
+    // Dual-thread mode: the VRF is split, each thread's vector registers are half as long
+    // (only with DualThread)
+    input  logic                              dual_mode_i,
+    // Thread of the instruction offered on the issue interface (only with DualThread)
+    input  logic                              issue_thid_i,
     // Snitch Interface
     input  logic                              issue_valid_i,
     output logic                              issue_ready_o,
@@ -43,6 +54,13 @@ module spatz import spatz_pkg::*; import rvv_pkg::*; import fpnew_pkg::*; #(
     output logic                              rsp_valid_o,
     input  logic                              rsp_ready_i,
     output spatz_rsp_t                        rsp_o,
+    // Thread the response belongs to (only with DualThread)
+    output logic                              rsp_thid_o,
+    // A new VLSU / VFU instruction would be accepted by its unit right away
+    output logic                              issue_vlsu_ready_o,
+    output logic                              issue_vfu_ready_o,
+    // An instruction is buffered or still executing (e.g. drain before a VRF mode switch)
+    output logic                              busy_o,
     // Memory Request
     output spatz_mem_req_t   [NrMemPorts-1:0] spatz_mem_req_o,
     output logic             [NrMemPorts-1:0] spatz_mem_req_valid_o,
@@ -53,6 +71,8 @@ module spatz import spatz_pkg::*; import rvv_pkg::*; import fpnew_pkg::*; #(
     // Memory Finished
     output logic             [1:0]            spatz_mem_finished_o,
     output logic             [1:0]            spatz_mem_str_finished_o,
+    // Thread of the VLSU instruction signalled on spatz_mem_finished_o[1] (only with DualThread)
+    output logic                              spatz_mem_fin_thid_o,
     // High when every VLSU store has been acked by memory (for fences)
     output logic                              spatz_st_rsp_done_o,
     // FPU memory interface interface
@@ -67,7 +87,8 @@ module spatz import spatz_pkg::*; import rvv_pkg::*; import fpnew_pkg::*; #(
     // FPU side channel
     input  roundmode_e                        fpu_rnd_mode_i,
     input  fmt_mode_t                         fpu_fmt_mode_i,
-    output status_t                           fpu_status_o
+    // FP exception flags per thread (one entry without DualThread)
+    output status_t           [DualThread:0]  fpu_status_o
   );
 
   ////////////////
@@ -77,6 +98,23 @@ module spatz import spatz_pkg::*; import rvv_pkg::*; import fpnew_pkg::*; #(
   // Number of ports of the vector register file
   localparam NrWritePorts = 3;
   localparam NrReadPorts  = 6;
+
+  /////////////////
+  // Dual thread //
+  /////////////////
+
+  // The mode only changes while Spatz is drained. Every instruction carries the thread it was
+  // issued by; the threads have separate CSRs, scoreboards and VRF halves.
+  logic dual_mode;
+  logic issue_thid;
+
+  if (DualThread) begin : gen_dual_thread
+    assign dual_mode  = dual_mode_i;
+    assign issue_thid = issue_thid_i;
+  end else begin : gen_single_thread
+    assign dual_mode  = 1'b0;
+    assign issue_thid = 1'b0;
+  end
 
   /////////////
   // Signals //
@@ -109,6 +147,7 @@ module spatz import spatz_pkg::*; import rvv_pkg::*; import fpnew_pkg::*; #(
   logic             issue_ready;
   spatz_issue_rsp_t issue_rsp;
   spatz_rsp_t       resp;
+  logic             resp_thid;
   logic             resp_valid;
   logic             resp_ready;
 
@@ -120,14 +159,16 @@ module spatz import spatz_pkg::*; import rvv_pkg::*; import fpnew_pkg::*; #(
   assign spatz_mem_finished_o     = {spatz_mem_finished, fp_lsu_mem_finished};
   assign spatz_mem_str_finished_o = {spatz_mem_str_finished, fp_lsu_mem_str_finished};
 
-  if (!FPU) begin: gen_no_fpu_sequencer
-    // Spatz configured without an FPU. Just forward the requests to Spatz.
+  if (!FPU || ExtFpuSequencer) begin: gen_no_fpu_sequencer
+    // Spatz configured without an FPU, or with the FPU sequencer outside. Just forward the
+    // requests to Spatz.
     assign issue_req     = issue_req_i;
     assign issue_valid   = issue_valid_i;
     assign issue_ready_o = issue_ready;
     assign issue_rsp_o   = issue_rsp;
 
     assign rsp_o       = resp;
+    assign rsp_thid_o  = resp_thid;
     assign rsp_valid_o = resp_valid;
     assign resp_ready  = rsp_ready_i;
 
@@ -140,6 +181,9 @@ module spatz import spatz_pkg::*; import rvv_pkg::*; import fpnew_pkg::*; #(
     assign fp_lsu_mem_finished     = 1'b0;
     assign fp_lsu_mem_str_finished = 1'b0;
   end: gen_no_fpu_sequencer else begin: gen_fpu_sequencer
+    // Single thread only
+    assign rsp_thid_o = 1'b0;
+
     spatz_fpu_sequencer #(
       .dreq_t             (dreq_t              ),
       .drsp_t             (drsp_t              ),
@@ -160,6 +204,7 @@ module spatz import spatz_pkg::*; import rvv_pkg::*; import fpnew_pkg::*; #(
       .resp_ready_i             ( rsp_ready_i            ),
       // Spatz interface
       .issue_req_o              ( issue_req              ),
+      .issue_is_vlsu_o          (                        ),
       .issue_valid_o            ( issue_valid            ),
       .issue_ready_i            ( issue_ready            ),
       .issue_rsp_i              ( issue_rsp              ),
@@ -201,22 +246,24 @@ module spatz import spatz_pkg::*; import rvv_pkg::*; import fpnew_pkg::*; #(
 
   spatz_vrf #(
     .NrReadPorts (NrReadPorts ),
-    .NrWritePorts(NrWritePorts)
+    .NrWritePorts(NrWritePorts),
+    .DualThread  (DualThread  )
   ) i_vrf (
-    .clk_i     (clk_i     ),
-    .rst_ni    (rst_ni    ),
-    .testmode_i(testmode_i),
+    .clk_i      (clk_i     ),
+    .rst_ni     (rst_ni    ),
+    .testmode_i (testmode_i),
+    .dual_mode_i(dual_mode ),
     // Write Ports
-    .waddr_i   (vrf_waddr ),
-    .wdata_i   (vrf_wdata ),
-    .we_i      (vrf_we    ),
-    .wbe_i     (vrf_wbe   ),
-    .wvalid_o  (vrf_wvalid),
+    .waddr_i    (vrf_waddr ),
+    .wdata_i    (vrf_wdata ),
+    .we_i       (vrf_we    ),
+    .wbe_i      (vrf_wbe   ),
+    .wvalid_o   (vrf_wvalid),
     // Read Ports
-    .raddr_i   (vrf_raddr ),
-    .re_i      (vrf_re    ),
-    .rdata_o   (vrf_rdata ),
-    .rvalid_o  (vrf_rvalid)
+    .raddr_i    (vrf_raddr ),
+    .re_i       (vrf_re    ),
+    .rdata_o    (vrf_rdata ),
+    .rvalid_o   (vrf_rvalid)
   );
 
   ////////////////
@@ -238,7 +285,9 @@ module spatz import spatz_pkg::*; import rvv_pkg::*; import fpnew_pkg::*; #(
   ) i_controller (
     .clk_i            (clk_i           ),
     .rst_ni           (rst_ni          ),
+    .dual_mode_i      (dual_mode       ),
     // X-intf
+    .issue_thid_i     (issue_thid      ),
     .issue_valid_i    (issue_valid     ),
     .issue_ready_o    (issue_ready     ),
     .issue_req_i      (issue_req       ),
@@ -246,6 +295,10 @@ module spatz import spatz_pkg::*; import rvv_pkg::*; import fpnew_pkg::*; #(
     .rsp_valid_o      (resp_valid      ),
     .rsp_ready_i      (resp_ready      ),
     .rsp_o            (resp            ),
+    .rsp_thid_o       (resp_thid       ),
+    .issue_vlsu_ready_o(issue_vlsu_ready_o),
+    .issue_vfu_ready_o (issue_vfu_ready_o ),
+    .busy_o            (busy_o            ),
     // FPU side channel
     .fpu_rnd_mode_i   (fpu_rnd_mode_i  ),
     .fpu_fmt_mode_i   (fpu_fmt_mode_i  ),
@@ -277,11 +330,13 @@ module spatz import spatz_pkg::*; import rvv_pkg::*; import fpnew_pkg::*; #(
   /////////
 
   spatz_vfu #(
-    .FPUImplementation(FPUImplementation)
+    .FPUImplementation(FPUImplementation),
+    .NrThreads        (DualThread ? 2 : 1)
   ) i_vfu (
     .clk_i            (clk_i                                                   ),
     .rst_ni           (rst_ni                                                  ),
     .hart_id_i        (hart_id_i                                               ),
+    .dual_mode_i      (dual_mode                                               ),
     // Request
     .spatz_req_i      (spatz_req                                               ),
     .spatz_req_valid_i(spatz_req_valid                                         ),
@@ -317,6 +372,7 @@ module spatz import spatz_pkg::*; import rvv_pkg::*; import fpnew_pkg::*; #(
   ) i_vlsu (
     .clk_i                   (clk_i                                                ),
     .rst_ni                  (rst_ni                                               ),
+    .dual_mode_i             (dual_mode                                            ),
     // Request
     .spatz_req_i             (spatz_req                                            ),
     .spatz_req_valid_i       (spatz_req_valid                                      ),
@@ -344,6 +400,7 @@ module spatz import spatz_pkg::*; import rvv_pkg::*; import fpnew_pkg::*; #(
     .spatz_mem_rsp_ready_o   (spatz_mem_rsp_ready_o                                ),
     .spatz_mem_finished_o    (spatz_mem_finished                                   ),
     .spatz_mem_str_finished_o(spatz_mem_str_finished                               ),
+    .mem_finished_thid_o     (spatz_mem_fin_thid_o                                 ),
     .spatz_st_rsp_done_o     (spatz_st_rsp_done_o                                  )
   );
 
@@ -354,6 +411,7 @@ module spatz import spatz_pkg::*; import rvv_pkg::*; import fpnew_pkg::*; #(
   spatz_vsldu i_vsldu (
     .clk_i            (clk_i                                          ),
     .rst_ni           (rst_ni                                         ),
+    .dual_mode_i      (dual_mode                                      ),
     // Request
     .spatz_req_i      (spatz_req                                      ),
     .spatz_req_valid_i(spatz_req_valid                                ),
@@ -392,5 +450,8 @@ module spatz import spatz_pkg::*; import rvv_pkg::*; import fpnew_pkg::*; #(
 
   if (NrMemPorts == 0)
     $error("[spatz] Spatz requires at least one memory port.");
+
+  if (DualThread && FPU && !ExtFpuSequencer)
+    $error("[spatz] Dual-thread Spatz with an FPU needs the FPU sequencers outside Spatz.");
 
 endmodule : spatz

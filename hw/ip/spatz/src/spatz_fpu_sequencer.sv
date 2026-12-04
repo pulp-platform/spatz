@@ -41,6 +41,8 @@ module spatz_fpu_sequencer
     output logic             issue_valid_o,
     input  logic             issue_ready_i,
     input  spatz_issue_rsp_t issue_rsp_i,
+    // The offered instruction is a vector load/store
+    output logic             issue_is_vlsu_o,
     input  spatz_rsp_t       resp_i,
     input  logic             resp_valid_i,
     output logic             resp_ready_o,
@@ -467,7 +469,9 @@ module spatz_fpu_sequencer
   always_comb begin
     // By default, forward instructions to Spatz
     issue_req_o   = issue_req_i;
-    issue_valid_o = issue_valid_i && !stall && !is_local;
+    // Valid must not depend on Spatz's ready: a forwarded op only waits for its operands and for
+    // room in the vector memory op counter
+    issue_valid_o = issue_valid_i && !is_local && operands_available && !vlsu_stall;
     issue_ready_o = (is_local && !stall) || (!is_local && issue_ready_i && !stall);
 
     // Replace integer operands with FP operands, if needed
@@ -603,6 +607,8 @@ module spatz_fpu_sequencer
     riscv_instr::MSE8_V_A, riscv_instr::MSE8_V_B, riscv_instr::MSE8_V_C, riscv_instr::MSE16_V_A,
     riscv_instr::MSE16_V_B, riscv_instr::MSE16_V_C, riscv_instr::MSE32_V_A, riscv_instr::MSE32_V_B,
     riscv_instr::MSE32_V_C, riscv_instr::MSE64_V_A, riscv_instr::MSE64_V_B, riscv_instr::MSE64_V_C};
+
+  assign issue_is_vlsu_o = is_vector_load | is_vector_store;
 
   // Do we need to delay is load/store because of the VLSU?
   assign vlsu_stall = (is_store && acc_mem_cnt_q != '0) || (is_load && acc_mem_str_cnt_q != '0) || acc_mem_cnt_q == '1;
