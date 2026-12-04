@@ -254,6 +254,15 @@ void TEST_CASE8(void) {
 #endif
 }
 
+void TEST_CASE9(void) {
+  VSET(20, e16, m2);
+  VLOAD_16(v4, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20);
+  VLOAD_16(v8, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20);
+  asm volatile("vwaddu.vv v16, v4, v8");
+  VSET(20, e32, m4);
+  VCMP_U32(25, v16, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40);
+}
+
 int main(void) {
   INIT_CHECK();
   enable_vec();
@@ -268,6 +277,7 @@ int main(void) {
   // TEST_CASE6();
   // TEST_CASE7();
   // TEST_CASE8();
+  TEST_CASE9();
 
   EXIT_CHECK();
 }
