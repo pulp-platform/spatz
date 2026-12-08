@@ -147,6 +147,11 @@ add_library(srs-equalize_zf_2xn srs-equalize_zf_2xn/kernel/equalize_zf_2xn.c)
 add_library(srs-equalize_zf_srs srs-equalize_zf_srs/kernel/equalize_zf_2xn.c)
 
 add_library(srs-demodulate_soft_BPSK srs-demodulate_soft_BPSK/kernel/demodulate_soft_BPSK.c)
+add_library(srs-demodulate_soft_PI_2_BPSK srs-demodulate_soft_PI_2_BPSK/kernel/demodulate_soft_PI_2_BPSK.c)
+add_library(srs-demodulate_soft_QPSK srs-demodulate_soft_QPSK/kernel/demodulate_soft_QPSK.c)
+add_library(srs-demodulate_soft_QAM16 srs-demodulate_soft_QAM16/kernel/demodulate_soft_QAM16.c)
+add_library(srs-demodulate_soft_QAM64 srs-demodulate_soft_QAM64/kernel/demodulate_soft_QAM64.c)
+add_library(srs-demodulate_soft_QAM256 srs-demodulate_soft_QAM256/kernel/demodulate_soft_QAM256.c)
 
 # Tests
 enable_testing()
@@ -334,6 +339,21 @@ add_spatz_test_twoParam(srs-equalize_zf_srs srs-equalize_zf_srs/main.c 612 4)
 add_spatz_test_twoParam(srs-equalize_zf_srs srs-equalize_zf_srs/main.c 4096 4)
 add_spatz_test_oneParam(srs-demodulate_soft_BPSK srs-demodulate_soft_BPSK/main.c 10)
 add_spatz_test_oneParam(srs-demodulate_soft_BPSK srs-demodulate_soft_BPSK/main.c 1024)
+
+add_spatz_test_oneParam(srs-demodulate_soft_PI_2_BPSK srs-demodulate_soft_PI_2_BPSK/main.c 10)
+add_spatz_test_oneParam(srs-demodulate_soft_PI_2_BPSK srs-demodulate_soft_PI_2_BPSK/main.c 1024)
+
+add_spatz_test_oneParam(srs-demodulate_soft_QPSK srs-demodulate_soft_QPSK/main.c 10)
+add_spatz_test_oneParam(srs-demodulate_soft_QPSK srs-demodulate_soft_QPSK/main.c 1024)
+
+add_spatz_test_oneParam(srs-demodulate_soft_QAM16 srs-demodulate_soft_QAM16/main.c 10)
+add_spatz_test_oneParam(srs-demodulate_soft_QAM16 srs-demodulate_soft_QAM16/main.c 1024)
+
+add_spatz_test_oneParam(srs-demodulate_soft_QAM64 srs-demodulate_soft_QAM64/main.c 10)
+add_spatz_test_oneParam(srs-demodulate_soft_QAM64 srs-demodulate_soft_QAM64/main.c 1024)
+
+add_spatz_test_oneParam(srs-demodulate_soft_QAM256 srs-demodulate_soft_QAM256/main.c 10)
+add_spatz_test_oneParam(srs-demodulate_soft_QAM256 srs-demodulate_soft_QAM256/main.c 1024)
 
 # Ventaglio sparse benchmarks. The kernels carry BOTH a Ventaglio (vfx)
 # implementation and a baseline RVV reference compiled in via the

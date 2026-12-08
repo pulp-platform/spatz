@@ -24,8 +24,9 @@ void demodulate_soft_BPSK(int8_t *llrs, const float *symbols, const float *noise
     asm volatile("vlse32.v v16, (%0), %1" :: "r"(symbols + 1), "r"(stride2) : "memory"); // Im
 
     asm volatile("vfadd.vv v8, v8, v16");
-    asm volatile("vle32.v  v24, (%0)" :: "r"(noise_vars) : "memory");
-    asm volatile("vmfle.vf v0, v24, %0" :: "f"(0.0f));
+    asm volatile("vle32.v v24, (%0)" :: "r"(noise_vars) : "memory");
+    asm volatile("vmfgt.vf v0, v24, %0" :: "f"(0.0f));
+    asm volatile("vmnot.m v0, v0");
     asm volatile("vfmul.vf v8, v8, %0" :: "f"(m2_sqrt));
     asm volatile("vfdiv.vv v8, v8, v24");
 
@@ -33,10 +34,10 @@ void demodulate_soft_BPSK(int8_t *llrs, const float *symbols, const float *noise
     asm volatile("vfmax.vf v8, v8, %0" :: "f"(RANGE_LIMIT_FLOAT_NEG));
     asm volatile("vfmul.vf v8, v8, %0" :: "f"(quant_const));
 
-    asm volatile("vsetvli zero, zero, e16, m4, ta, ma");
+    asm volatile("vsetvli %0, %1, e16, m4, ta, ma" : "=r"(vl) : "r"(remaining));
     asm volatile("fsrmi 1");
     asm volatile("vfncvt.f.f.w v16, v8");
-    asm volatile("vsetvli zero, zero, e8, m2, ta, ma");
+    asm volatile("vsetvli %0, %1, e8, m2, ta, ma" : "=r"(vl) : "r"(remaining));
     asm volatile("fsrmi 4");
     asm volatile("vfncvt.x.f.w v24, v16");
     asm volatile("fsrmi 0");
