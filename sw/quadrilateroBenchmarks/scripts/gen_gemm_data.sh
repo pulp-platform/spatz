@@ -7,7 +7,7 @@
 set -e
 FORCE=0; [[ ${1:-} == -f ]] && FORCE=1
 D=matmul/gemm-quadrilatero
-LAYER=matmul/widening4x-bp-altfmatmul-quadrilatero/data/layer.h   # precision_t with FP8E4M3, as dataMatMul.py writes
+LAYER=matmul/widening4x-bp-altfmatmul-1x4-C__AxB-quadrilatero/data/layer.h   # precision_t with FP8E4M3, as dataMatMul.py writes
 cmake_list() { sed -n "/^set($1/,/)/p" CMakeLists.txt | sed "s/set($1//; s/)//" | tr -s ' \n' ' '; }
 SIZES=$(cmake_list GEMM_SIZES); DTYPES=$(cmake_list GEMM_DTYPES)
 [[ -n $SIZES && -n $DTYPES ]] || { echo "GEMM_SIZES / GEMM_DTYPES not found in CMakeLists.txt"; exit 1; }

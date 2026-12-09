@@ -23,8 +23,10 @@ Command-Line Arguments:
   --dtype    (str) : Data type for A and B. Choices: 'float', 'bfloat', 'int', 'uint'. (Default: 'float')
   --bits     (int) : Bit-width for A and B. Choices: 32, 16, or 8. (Default: 32)
   --fp8_fmt  (str) : FP8 format if dtype=float and bits=8. Choices: 'e4m3' or 'e5m2'.
-  --transA   (int) : Set to 1 to transpose matrix A in memory. (Default: 1)
-  --transB   (int) : Set to 1 to transpose matrix B in memory. (Default: 0)
+  --transA   (int) : Set to 1 to store A transposed in memory (A^T, KxM). (Default: 1)
+  --transB   (int) : Set to 1 to store B transposed in memory (Bt, NxK). (Default: 0)
+  --transC   (int) : Set to 1 to store the golden C transposed in memory (Ct, NxM,
+                     row-major) instead of MxN; the checksum then has N row sums. (Default: 0)
   --inc_dir  (str) : Output directory for the generated .h file. (Default: './include')
 =============================================================================
 """
@@ -48,6 +50,7 @@ parser.add_argument('--bits', type=int, default=32, choices=[32, 16, 8], help="B
 parser.add_argument('--fp8_fmt', type=str, default='e4m3', choices=['e4m3', 'e5m2'], help="FP8 format")
 parser.add_argument('--transA', type=int, default=1, help="1 if A is transposed in memory")
 parser.add_argument('--transB', type=int, default=0, help="1 if B is transposed in memory")
+parser.add_argument('--transC', type=int, default=0, help="1 if the golden C is stored transposed (NxM)")
 parser.add_argument('--inc_dir', type=str, default='./include', help="Directory for .h files")
 args = parser.parse_args()
 
@@ -136,8 +139,11 @@ C_math = torch.matmul(A_math, B_math)
 if args.dtype in ['int', 'uint']:
     C_math = C_math.to(torch.int32)
 
-# Calculate row-wise sum for the checksum (Size will be M)
-C_checksum = C_math.sum(dim=1).to(torch.float32)
+# C as stored in memory: MxN, or NxM (row-major) when --transC 1
+C_mem = C_math.T if args.transC == 1 else C_math
+
+# Calculate row-wise sum of the stored C for the checksum (Size will be M, or N for --transC 1)
+C_checksum = C_mem.sum(dim=1).to(torch.float32)
 
 # ---------------------------------------------------------
 # 3. MEMORY TRANSPOSITION & PACKING
@@ -188,8 +194,8 @@ A_packed = pack_vertical(A_mem, args.bits) if args.transA == 1 else pack_horizon
 B_packed = pack_vertical(B_mem, args.bits) if args.transB == 0 else pack_horizontal(B_mem, args.bits)
 
 # Prepare C and always treat it as 32-bit uint for memory layout consistency
-C_packed = C_math.contiguous()
-if C_math.dtype == torch.float32:
+C_packed = C_mem.contiguous()
+if C_mem.dtype == torch.float32:
     C_packed = C_packed.view(torch.int32)
 
 # ---------------------------------------------------------
@@ -260,7 +266,7 @@ with open(filepath, "w") as f:
     f.write(array_to_hex_string(C_packed) + "\n};\n\n")
 
     # Write Checksum as float
-    f.write(f"static const float gemm_checksum[{args.M}] = {{\n")
+    f.write(f"static const float gemm_checksum[{C_checksum.numel()}] = {{\n")
     f.write(array_to_float_string(C_checksum) + "\n};\n")
 
 print(f"\nFile successfully generated: {filepath}")

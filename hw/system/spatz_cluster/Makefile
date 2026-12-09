@@ -181,7 +181,7 @@ quadrilatero.gendata:
 	while IFS=' ' read -r name _path M N K rest; do \
 		benchmark_dir=$(ROOT)/sw/quadrilateroBenchmarks/matmul/$$name; \
 		\
-		widening=$$(echo "$$name" | sed -n 's/widening\([0-9]\)x.*/\1/p'); \
+		widening=$$(echo "$$name" | sed -n 's/^widening\([0-9]\)x.*/\1/p'); \
 		if [ -z "$$widening" ]; then \
 			bits=32; \
 		else \
@@ -195,12 +195,23 @@ quadrilatero.gendata:
 		elif echo "$$name" | grep -q "umatmul"; then dtype="uint"; fp8_fmt=""; \
 		else dtype="int"; fp8_fmt=""; fi; \
 		\
+		transA=1; transB=0; transC=0; \
+		case "$$name" in \
+		*-C__*x*-quadrilatero|*-Ct__*x*-quadrilatero) \
+			cpart=$${name%%__*}; cpart=$${cpart##*-}; \
+			abpart=$${name#*__}; abpart=$${abpart%-quadrilatero}; \
+			apart=$${abpart%%x*}; bpart=$${abpart#*x}; \
+			if [ "$$cpart" = "Ct" ]; then transC=1; else transC=0; fi; \
+			if [ "$$apart" = "At" ]; then transA=1; else transA=0; fi; \
+			if [ "$$bpart" = "Bt" ]; then transB=1; else transB=0; fi;; \
+		esac; \
+		\
 		output="$$benchmark_dir/data/data_$${M}_$${N}_$${K}.h"; \
 		\
 		if [ -f "$$output" ]; then \
 			echo "Data already present for benchmark $$name (M=$$M N=$$N K=$$K)"; \
 		else \
-			cmd="${PYTHON} $(ROOT)/sw/quadrilateroBenchmarks/scripts/dataMatMul.py --M $$M --N $$N --K $$K --dtype $$dtype --inc_dir $$benchmark_dir/data --transA 1 --bits $$bits"; \
+			cmd="${PYTHON} $(ROOT)/sw/quadrilateroBenchmarks/scripts/dataMatMul.py --M $$M --N $$N --K $$K --dtype $$dtype --inc_dir $$benchmark_dir/data --transA $$transA --transB $$transB --transC $$transC --bits $$bits"; \
 			if [ -n "$$fp8_fmt" ]; then cmd="$$cmd --fp8_fmt $$fp8_fmt"; fi; \
 			echo "Generating $$name (M=$$M N=$$N K=$$K): $$cmd"; \
 			(cd "$$benchmark_dir" && $$cmd) || true; \
