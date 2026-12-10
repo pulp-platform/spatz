@@ -454,6 +454,7 @@ module spatz_quadrilatero_cc
   localparam int unsigned SelectWidth   = cf_math_pkg::idx_width(2);
   typedef logic [SelectWidth-1:0] select_t;
   select_t slave_select;
+  logic demux_resp_fifo_fault;
   reqrsp_demux #(
     .NrPorts   (2     ),
     .req_t     (dreq_t),
@@ -466,7 +467,8 @@ module spatz_quadrilatero_cc
     .slv_req_i    (merged_dreq                ),
     .slv_rsp_o    (merged_drsp                ),
     .mst_req_o    ({data_tcdm_req, data_req_o}),
-    .mst_rsp_i    ({data_tcdm_rsp, data_rsp_i})
+    .mst_rsp_i    ({data_tcdm_rsp, data_rsp_i}),
+    .fault_o      (demux_resp_fifo_fault      )
   );
 
   typedef struct packed {
@@ -527,7 +529,7 @@ module spatz_quadrilatero_cc
     assign snitch_tcdm_rsp_dec = quad_tcdm_rsp_i[NumMemPortsQuad];
   end
 
-  assign snitch_correctable_error_o   = core_tmr_fault_o | acc_rsp_tmr_fault | mux_resp_fifo_fault | snitch_tcdm_rsp_err[0];
+  assign snitch_correctable_error_o   = core_tmr_fault_o | acc_rsp_tmr_fault | mux_resp_fifo_fault | snitch_tcdm_rsp_err[0] | demux_resp_fifo_fault;
   assign snitch_uncorrectable_error_o = snitch_tcdm_rsp_err[1];
 
   reqrsp_to_tcdm #( // only for cross clock domain decoupling
