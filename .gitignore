@@ -26,3 +26,9 @@ mems
 install
 .projectBender.lock
 spatz_env
+.vscode
+.venv/
+venv/
+*.vcd
+*.fst
+*.fst.gtkw

@@ -42,6 +42,7 @@ include_directories(isa/macros/vector)
 enable_testing()
 set(SNITCH_TEST_PREFIX riscvTests-)
 
+add_snitch_test(vcsrs isa/rv64uv/vcsrs.c)
 add_snitch_test(vsetvli isa/rv64uv/vsetvli.c)
 add_snitch_test(vsetivli isa/rv64uv/vsetivli.c)
 add_snitch_test(vsetvl isa/rv64uv/vsetvl.c)
