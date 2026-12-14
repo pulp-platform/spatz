@@ -2274,6 +2274,32 @@ module spatz_cluster_peripheral_reg_top #(
     .wd     ('0),
     .d      (hw2reg.vrf_correctable_count[0].d),
     .qre    (),
+    .qe     (reg2hw.tcdm_init.qe),
+    .q      (reg2hw.tcdm_init.q ),
+    .qs     (tcdm_init_qs)
+  );
+
+
+  // R[tcdm_scrub_interval]: V(False)
+
+  spatz_prim_subreg_tmr #(
+    .DW      (32),
+    .SWACCESS("RW"),
+    .RESVAL  (32'h0)
+  ) u_tcdm_scrub_interval (
+    .clk_i   (clk_i    ),
+    .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[69]),
+
+    // from register interface
+    .we     (tcdm_scrub_interval_we),
+    .wd     (tcdm_scrub_interval_wd),
+
+    // from internal hardware
+    .de     (1'b0),
+    .d      ('0  ),
+
+    // to internal hardware
     .qe     (),
     .q      (reg2hw.vrf_correctable_count[0].q ),
     .qs     (vrf_correctable_count_qs)
@@ -2607,6 +2633,7 @@ module spatz_cluster_peripheral_reg_top #(
     .qs     (tcdm_rd_correctable_count_16_qs)
   );
 
+<<<<<<< HEAD
   // Subregister 17 of Multireg tcdm_rd_correctable_count
   // R[tcdm_rd_correctable_count_17]: V(True)
 
@@ -4925,6 +4952,8 @@ module spatz_cluster_peripheral_reg_top #(
   assign perf_counter_enable_1_retired_instr_1_we = addr_hit[1] & reg_we & !reg_error;
   assign perf_counter_enable_1_retired_instr_1_wd = reg_wdata[6];
 
+=======
+>>>>>>> 70c318db ([cluster_peripheral:] rebase to dora)
   assign perf_counter_enable_1_retired_load_1_we = addr_hit[1] & reg_we & !reg_error;
   assign perf_counter_enable_1_retired_load_1_wd = reg_wdata[7];
 
@@ -5238,3 +5267,5 @@ module spatz_cluster_peripheral_reg_top_intf
   );
   
 endmodule
+
+
