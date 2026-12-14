@@ -484,6 +484,8 @@ module spatz_cc
     .mst_req_o    ({data_tcdm_req, data_req_o}),
     .mst_rsp_i    ({data_tcdm_rsp, data_rsp_i}),
     .fault_o      (demux_resp_fifo_fault      )
+    .mst_rsp_i    ({data_tcdm_rsp, data_rsp_i}),
+    .fault_o      (demux_resp_fifo_fault      )
   );
 
   typedef struct packed {
