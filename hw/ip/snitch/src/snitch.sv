@@ -864,7 +864,8 @@ module snitch import snitch_pkg::*; import riscv_instr::*; #(
           riscv_instr::CSR_VTLREG,
           riscv_instr::CSR_DIMC_KERNEL,
           riscv_instr::CSR_DIMC_FEATURE_REUSE,
-          riscv_instr::CSR_DIMC_COMPUTE_REUSE: begin
+          riscv_instr::CSR_DIMC_COMPUTE_REUSE,
+          riscv_instr::CSR_DIMC_K: begin
             if (RVV) begin
               write_rd        = 1'b0;
               uses_rd         = rd != 0;
@@ -901,7 +902,8 @@ module snitch import snitch_pkg::*; import riscv_instr::*; #(
           riscv_instr::CSR_VTLREG,
           riscv_instr::CSR_DIMC_KERNEL,
           riscv_instr::CSR_DIMC_FEATURE_REUSE,
-          riscv_instr::CSR_DIMC_COMPUTE_REUSE: begin
+          riscv_instr::CSR_DIMC_COMPUTE_REUSE,
+          riscv_instr::CSR_DIMC_K: begin
             if (RVV) begin
               write_rd        = 1'b0;
               uses_rd         = rd != 0;
@@ -937,7 +939,8 @@ module snitch import snitch_pkg::*; import riscv_instr::*; #(
           riscv_instr::CSR_VTLREG,
           riscv_instr::CSR_DIMC_KERNEL,
           riscv_instr::CSR_DIMC_FEATURE_REUSE,
-          riscv_instr::CSR_DIMC_COMPUTE_REUSE: begin
+          riscv_instr::CSR_DIMC_COMPUTE_REUSE,
+          riscv_instr::CSR_DIMC_K: begin
             if (RVV) begin
               write_rd        = 1'b0;
               uses_rd         = 1'b1;
@@ -975,7 +978,8 @@ module snitch import snitch_pkg::*; import riscv_instr::*; #(
           riscv_instr::CSR_VTLREG,
           riscv_instr::CSR_DIMC_KERNEL,
           riscv_instr::CSR_DIMC_FEATURE_REUSE,
-          riscv_instr::CSR_DIMC_COMPUTE_REUSE: begin
+          riscv_instr::CSR_DIMC_COMPUTE_REUSE,
+          riscv_instr::CSR_DIMC_K: begin
             if (RVV) begin
               write_rd        = 1'b0;
               uses_rd         = 1'b1;
@@ -1017,7 +1021,8 @@ module snitch import snitch_pkg::*; import riscv_instr::*; #(
           riscv_instr::CSR_VTLREG,
           riscv_instr::CSR_DIMC_KERNEL,
           riscv_instr::CSR_DIMC_FEATURE_REUSE,
-          riscv_instr::CSR_DIMC_COMPUTE_REUSE: begin
+          riscv_instr::CSR_DIMC_COMPUTE_REUSE,
+          riscv_instr::CSR_DIMC_K: begin
             if (RVV) begin
               write_rd        = 1'b0;
               uses_rd         = 1'b1;
@@ -1055,7 +1060,8 @@ module snitch import snitch_pkg::*; import riscv_instr::*; #(
           riscv_instr::CSR_VTLREG,
           riscv_instr::CSR_DIMC_KERNEL,
           riscv_instr::CSR_DIMC_FEATURE_REUSE,
-          riscv_instr::CSR_DIMC_COMPUTE_REUSE: begin
+          riscv_instr::CSR_DIMC_COMPUTE_REUSE,
+          riscv_instr::CSR_DIMC_K: begin
             if (RVV) begin
               write_rd        = 1'b0;
               uses_rd         = 1'b1;

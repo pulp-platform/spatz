@@ -5,6 +5,7 @@ package riscv_instr;
   localparam logic [11:0] CSR_DIMC_KERNEL = 12'h7d3;
   localparam logic [11:0] CSR_DIMC_FEATURE_REUSE = 12'h7d4;
   localparam logic [11:0] CSR_DIMC_COMPUTE_REUSE = 12'h7d5;
+  localparam logic [11:0] CSR_DIMC_K = 12'h7d7;
 
   localparam [31:0] ADD                = 32'b0000000??????????000?????0110011;
   localparam [31:0] ADDI               = 32'b?????????????????000?????0010011;

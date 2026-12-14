@@ -55,3 +55,11 @@ These are the six GEMM workloads in the existing local ResNet suite. They
 are not separate tests for every convolution/projection in ResNet-50 and
 do not implement end-to-end inference, pooling, residual additions or ReLU.
 No trained weights or private fixture files are required.
+
+Standalone DIMC feature reservation
+
+With a VPU revision implementing standalone DIMC and CSR 0x7d7, run
+DIMC_FEATURE_RESERVATION=1 bash hw/system/spatz_cluster/test/dimc/run.sh
+to build and execute the three reservation testbenches. To build the six
+fixed-width workloads, configure the software build with BUILD_TESTS,
+SPATZ_DIMC_RESNET_TESTS and SPATZ_DIMC_FEATURE_RESERVATION enabled.
