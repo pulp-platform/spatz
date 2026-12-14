@@ -1691,8 +1691,17 @@ module spatz_cluster
   localparam bit   [ClusterXbarCfg.NoSlvPorts-1:0]                                                        ClusterEnableDefaultMstPort = '1;
   localparam logic [ClusterXbarCfg.NoSlvPorts-1:0][cf_math_pkg::idx_width(ClusterXbarCfg.NoMstPorts)-1:0] ClusterXbarDefaultPort      = '{default: SoC};
 
+  // Atomics are supported only to the TCDM, which the cores reach without this crossbar. The
+  // crossbar runs without ATOPs, and the atop field is tied to zero at its inputs.
+  axi_mst_req_t [NrNarrowMasters-1:0] narrow_axi_mst_req_no_atop;
+  always_comb begin
+    narrow_axi_mst_req_no_atop = narrow_axi_mst_req;
+    for (int i = 0; i < NrNarrowMasters; i++) narrow_axi_mst_req_no_atop[i].aw.atop = '0;
+  end
+
   axi_xbar #(
     .Cfg           (ClusterXbarCfg   ),
+    .ATOPs         (1'b0             ),
     .slv_aw_chan_t (axi_mst_aw_chan_t),
     .mst_aw_chan_t (axi_slv_aw_chan_t),
     .w_chan_t      (axi_mst_w_chan_t ),
@@ -1711,7 +1720,7 @@ module spatz_cluster
     .clk_i                 (clk_i                      ),
     .rst_ni                (rst_ni                     ),
     .test_i                (1'b0                       ),
-    .slv_ports_req_i       (narrow_axi_mst_req         ),
+    .slv_ports_req_i       (narrow_axi_mst_req_no_atop ),
     .slv_ports_resp_o      (narrow_axi_mst_rsp         ),
     .mst_ports_req_o       (narrow_axi_slv_req         ),
     .mst_ports_resp_i      (narrow_axi_slv_rsp         ),
