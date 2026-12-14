@@ -2280,13 +2280,14 @@ module spatz_cluster_peripheral_reg_top #(
 
   // R[tcdm_scrub_interval]: V(False)
 
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (32),
     .SWACCESS("RW"),
     .RESVAL  (32'h0)
   ) u_tcdm_scrub_interval (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[69]),
 
     // from register interface
     .we     (tcdm_scrub_interval_we),
@@ -2778,3 +2779,5 @@ module spatz_cluster_peripheral_reg_top_intf
   );
   
 endmodule
+
+
