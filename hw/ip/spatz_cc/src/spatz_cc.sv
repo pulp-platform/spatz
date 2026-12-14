@@ -469,6 +469,7 @@ module spatz_cc
   localparam int unsigned SelectWidth   = cf_math_pkg::idx_width(2);
   typedef logic [SelectWidth-1:0] select_t;
   select_t slave_select;
+  logic demux_resp_fifo_fault;
   reqrsp_demux #(
     .NrPorts   (2     ),
     .req_t     (dreq_t),
@@ -481,7 +482,8 @@ module spatz_cc
     .slv_req_i    (merged_dreq                ),
     .slv_rsp_o    (merged_drsp                ),
     .mst_req_o    ({data_tcdm_req, data_req_o}),
-    .mst_rsp_i    ({data_tcdm_rsp, data_rsp_i})
+    .mst_rsp_i    ({data_tcdm_rsp, data_rsp_i}),
+    .fault_o      (demux_resp_fifo_fault      )
   );
 
   typedef struct packed {
@@ -542,8 +544,12 @@ module spatz_cc
     assign snitch_tcdm_rsp_dec = tcdm_rsp_i[NumMemPortsPerSpatz];
   end
 
-  assign snitch_correctable_error_o   = core_tmr_fault_o | mux_resp_fifo_fault | snitch_tcdm_rsp_err[0];
-  assign snitch_uncorrectable_error_o = snitch_tcdm_rsp_err[1];
+  // fault outputs of the reqrsp_to_tcdm response buffer
+  logic r2t_ecc_correctable, r2t_ecc_uncorrectable, r2t_fifo_correctable;
+
+  assign snitch_correctable_error_o   = core_tmr_fault_o | mux_resp_fifo_fault | snitch_tcdm_rsp_err[0] | demux_resp_fifo_fault
+                                        | r2t_ecc_correctable | r2t_fifo_correctable;
+  assign snitch_uncorrectable_error_o = snitch_tcdm_rsp_err[1] | r2t_ecc_uncorrectable;
 
   reqrsp_to_tcdm #( // only for cross clock domain decoupling
     .AddrWidth    (AddrWidth ),
@@ -559,7 +565,10 @@ module spatz_cc
     .reqrsp_req_i (data_tcdm_req      ),
     .reqrsp_rsp_o (data_tcdm_rsp      ),
     .tcdm_req_o   (snitch_tcdm_req_raw),// 32-bit ata_tcdm_req + 7-bit 0-pad
-    .tcdm_rsp_i   (snitch_tcdm_rsp_dec)
+    .tcdm_rsp_i   (snitch_tcdm_rsp_dec),
+    .ecc_correctable_o   (r2t_ecc_correctable  ),
+    .ecc_uncorrectable_o (r2t_ecc_uncorrectable),
+    .fifo_correctable_o  (r2t_fifo_correctable )
   );
 
   // ECC-encode Snitch's 32-bit write data → 39-bit codeword for the TCDM bus.

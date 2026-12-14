@@ -312,8 +312,10 @@ module spatz_controller
   // Buffer state signals
   logic       req_buffer_ready, req_buffer_valid, req_buffer_pop;
 
+  logic req_buffer_ecc_correctable, req_buffer_ecc_uncorrectable, req_buffer_fifo_correctable;
+
   // One element wide instruction buffer
-  fall_through_register #(
+  rel_fall_through_register #(
     .T(spatz_req_t)
   ) i_req_buffer (
     .clk_i     (clk_i                ),
@@ -325,7 +327,10 @@ module spatz_controller
     .data_i    (decoder_rsp.spatz_req),
     .valid_i   (decoder_rsp_valid    ),
     .data_o    (buffer_spatz_req     ),
-    .ready_i   (req_buffer_pop       )
+    .ready_i   (req_buffer_pop       ),
+    .ecc_correctable_o   (req_buffer_ecc_correctable  ),
+    .ecc_uncorrectable_o (req_buffer_ecc_uncorrectable),
+    .fifo_correctable_o  (req_buffer_fifo_correctable )
   );
 
   ////////////////
@@ -1169,7 +1174,9 @@ module spatz_controller
   assign spatz_req_o       = spatz_req_clean;
   assign spatz_req_valid_o = spatz_req_valid;
 
-  assign controller_correctable_fault_o   = vfu_scalar_response_err[0] | spatz_rsp_register_err[0] | ff_tmr_fault_any;
-  assign controller_uncorrectable_fault_o = vfu_scalar_response_err[1] | spatz_rsp_register_err[1];
+  assign controller_correctable_fault_o   = vfu_scalar_response_err[0] | spatz_rsp_register_err[0] | ff_tmr_fault_any
+                                            | req_buffer_ecc_correctable | req_buffer_fifo_correctable;
+  assign controller_uncorrectable_fault_o = vfu_scalar_response_err[1] | spatz_rsp_register_err[1]
+                                            | req_buffer_ecc_uncorrectable;
 
 endmodule : spatz_controller

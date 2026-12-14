@@ -26,7 +26,8 @@ module reqrsp_demux #(
     input  req_t               slv_req_i,
     output rsp_t               slv_rsp_o,
     output req_t [NrPorts-1:0] mst_req_o,
-    input  rsp_t [NrPorts-1:0] mst_rsp_i
+    input  rsp_t [NrPorts-1:0] mst_rsp_i,
+    output logic               fault_o
 );
 
   logic [NrPorts-1:0] fwd;
@@ -58,9 +59,11 @@ module reqrsp_demux #(
   end
 
   // Remember selected master for correct forwarding of read data/acknowledge.
-  fifo_v3 #(
-    .DATA_WIDTH ( NrPorts ),
-    .DEPTH ( RespDepth )
+  logic id_fifo_fault;
+  rel_fifo #(
+    .FallThrough ( 1'b0 ),
+    .DataWidth ( NrPorts ),
+    .Depth ( RespDepth )
   ) i_id_fifo (
     .clk_i,
     .rst_ni,
@@ -73,8 +76,11 @@ module reqrsp_demux #(
     .data_i (fifo_data),
     .push_i (push_id_fifo),
     .data_o (fwd),
-    .pop_i (pop_id_fifo)
+    .pop_i (pop_id_fifo),
+    .fault_o (id_fifo_fault)
   );
+
+  assign fault_o = id_fifo_fault;
 
   // Response data routing.
   always_comb begin
