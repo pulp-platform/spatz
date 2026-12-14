@@ -18,8 +18,9 @@ all: $(PKG) $(TOP) $(CDEF)
 
 $(PKG): $(SCHEMA)
 	$(PYTHON3) $(REGTOOL) -r -t $(dir $@) $<
-$(TOP): $(SCHEMA)
+$(TOP): $(SCHEMA) tmr_regtop.py
 	$(PYTHON3) $(REGTOOL) -r -t $(dir $@) $<
+	$(PYTHON3) tmr_regtop.py $@
 
 %.h: $(SCHEMA)
 	$(PYTHON3) $(REGTOOL) -D -o $@ $<

@@ -22,6 +22,8 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // Config
+  // Any TMR replica mismatch in the register storage
+  output logic tmr_fault_o,
   input devmode_i // If 1, explicit error return for unmapped register access
 );
 
@@ -295,19 +297,24 @@ module spatz_cluster_peripheral_reg_top #(
   logic [31:0] tcdm_scrub_interval_wd;
   logic tcdm_scrub_interval_we;
 
+  // TMR: post-processed by tmr_regtop.py
+  logic [69:0] subreg_tmr_fault;
+  assign tmr_fault_o = |subreg_tmr_fault;
+
   // Register instances
 
   // Subregister 0 of Multireg perf_counter_enable
   // R[perf_counter_enable_0]: V(False)
 
   // F[cycle_0]: 0:0
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h1)
   ) u_perf_counter_enable_0_cycle_0 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[0]),
 
     // from register interface
     .we     (perf_counter_enable_0_cycle_0_we),
@@ -327,13 +334,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[tcdm_accessed_0]: 1:1
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_0_tcdm_accessed_0 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[1]),
 
     // from register interface
     .we     (perf_counter_enable_0_tcdm_accessed_0_we),
@@ -353,13 +361,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[tcdm_congested_0]: 2:2
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_0_tcdm_congested_0 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[2]),
 
     // from register interface
     .we     (perf_counter_enable_0_tcdm_congested_0_we),
@@ -379,13 +388,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[issue_fpu_0]: 3:3
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_0_issue_fpu_0 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[3]),
 
     // from register interface
     .we     (perf_counter_enable_0_issue_fpu_0_we),
@@ -405,13 +415,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[issue_fpu_seq_0]: 4:4
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_0_issue_fpu_seq_0 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[4]),
 
     // from register interface
     .we     (perf_counter_enable_0_issue_fpu_seq_0_we),
@@ -431,13 +442,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[issue_core_to_fpu_0]: 5:5
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_0_issue_core_to_fpu_0 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[5]),
 
     // from register interface
     .we     (perf_counter_enable_0_issue_core_to_fpu_0_we),
@@ -457,13 +469,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[retired_instr_0]: 6:6
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_0_retired_instr_0 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[6]),
 
     // from register interface
     .we     (perf_counter_enable_0_retired_instr_0_we),
@@ -483,13 +496,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[retired_load_0]: 7:7
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_0_retired_load_0 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[7]),
 
     // from register interface
     .we     (perf_counter_enable_0_retired_load_0_we),
@@ -509,13 +523,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[retired_i_0]: 8:8
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_0_retired_i_0 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[8]),
 
     // from register interface
     .we     (perf_counter_enable_0_retired_i_0_we),
@@ -535,13 +550,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[retired_acc_0]: 9:9
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_0_retired_acc_0 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[9]),
 
     // from register interface
     .we     (perf_counter_enable_0_retired_acc_0_we),
@@ -561,13 +577,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[dma_aw_stall_0]: 10:10
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_0_dma_aw_stall_0 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[10]),
 
     // from register interface
     .we     (perf_counter_enable_0_dma_aw_stall_0_we),
@@ -587,13 +604,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[dma_ar_stall_0]: 11:11
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_0_dma_ar_stall_0 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[11]),
 
     // from register interface
     .we     (perf_counter_enable_0_dma_ar_stall_0_we),
@@ -613,13 +631,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[dma_r_stall_0]: 12:12
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_0_dma_r_stall_0 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[12]),
 
     // from register interface
     .we     (perf_counter_enable_0_dma_r_stall_0_we),
@@ -639,13 +658,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[dma_w_stall_0]: 13:13
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_0_dma_w_stall_0 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[13]),
 
     // from register interface
     .we     (perf_counter_enable_0_dma_w_stall_0_we),
@@ -665,13 +685,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[dma_buf_w_stall_0]: 14:14
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_0_dma_buf_w_stall_0 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[14]),
 
     // from register interface
     .we     (perf_counter_enable_0_dma_buf_w_stall_0_we),
@@ -691,13 +712,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[dma_buf_r_stall_0]: 15:15
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_0_dma_buf_r_stall_0 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[15]),
 
     // from register interface
     .we     (perf_counter_enable_0_dma_buf_r_stall_0_we),
@@ -717,13 +739,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[dma_aw_done_0]: 16:16
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_0_dma_aw_done_0 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[16]),
 
     // from register interface
     .we     (perf_counter_enable_0_dma_aw_done_0_we),
@@ -743,13 +766,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[dma_aw_bw_0]: 17:17
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_0_dma_aw_bw_0 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[17]),
 
     // from register interface
     .we     (perf_counter_enable_0_dma_aw_bw_0_we),
@@ -769,13 +793,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[dma_ar_done_0]: 18:18
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_0_dma_ar_done_0 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[18]),
 
     // from register interface
     .we     (perf_counter_enable_0_dma_ar_done_0_we),
@@ -795,13 +820,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[dma_ar_bw_0]: 19:19
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_0_dma_ar_bw_0 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[19]),
 
     // from register interface
     .we     (perf_counter_enable_0_dma_ar_bw_0_we),
@@ -821,13 +847,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[dma_r_done_0]: 20:20
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_0_dma_r_done_0 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[20]),
 
     // from register interface
     .we     (perf_counter_enable_0_dma_r_done_0_we),
@@ -847,13 +874,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[dma_r_bw_0]: 21:21
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_0_dma_r_bw_0 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[21]),
 
     // from register interface
     .we     (perf_counter_enable_0_dma_r_bw_0_we),
@@ -873,13 +901,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[dma_w_done_0]: 22:22
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_0_dma_w_done_0 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[22]),
 
     // from register interface
     .we     (perf_counter_enable_0_dma_w_done_0_we),
@@ -899,13 +928,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[dma_w_bw_0]: 23:23
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_0_dma_w_bw_0 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[23]),
 
     // from register interface
     .we     (perf_counter_enable_0_dma_w_bw_0_we),
@@ -925,13 +955,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[dma_b_done_0]: 24:24
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_0_dma_b_done_0 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[24]),
 
     // from register interface
     .we     (perf_counter_enable_0_dma_b_done_0_we),
@@ -951,13 +982,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[dma_busy_0]: 25:25
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_0_dma_busy_0 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[25]),
 
     // from register interface
     .we     (perf_counter_enable_0_dma_busy_0_we),
@@ -977,13 +1009,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[icache_miss_0]: 26:26
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_0_icache_miss_0 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[26]),
 
     // from register interface
     .we     (perf_counter_enable_0_icache_miss_0_we),
@@ -1003,13 +1036,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[icache_hit_0]: 27:27
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_0_icache_hit_0 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[27]),
 
     // from register interface
     .we     (perf_counter_enable_0_icache_hit_0_we),
@@ -1029,13 +1063,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[icache_prefetch_0]: 28:28
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_0_icache_prefetch_0 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[28]),
 
     // from register interface
     .we     (perf_counter_enable_0_icache_prefetch_0_we),
@@ -1055,13 +1090,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[icache_double_hit_0]: 29:29
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_0_icache_double_hit_0 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[29]),
 
     // from register interface
     .we     (perf_counter_enable_0_icache_double_hit_0_we),
@@ -1081,13 +1117,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[icache_stall_0]: 30:30
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_0_icache_stall_0 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[30]),
 
     // from register interface
     .we     (perf_counter_enable_0_icache_stall_0_we),
@@ -1110,13 +1147,14 @@ module spatz_cluster_peripheral_reg_top #(
   // R[perf_counter_enable_1]: V(False)
 
   // F[cycle_1]: 0:0
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h1)
   ) u_perf_counter_enable_1_cycle_1 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[31]),
 
     // from register interface
     .we     (perf_counter_enable_1_cycle_1_we),
@@ -1136,13 +1174,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[tcdm_accessed_1]: 1:1
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_1_tcdm_accessed_1 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[32]),
 
     // from register interface
     .we     (perf_counter_enable_1_tcdm_accessed_1_we),
@@ -1162,13 +1201,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[tcdm_congested_1]: 2:2
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_1_tcdm_congested_1 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[33]),
 
     // from register interface
     .we     (perf_counter_enable_1_tcdm_congested_1_we),
@@ -1188,13 +1228,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[issue_fpu_1]: 3:3
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_1_issue_fpu_1 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[34]),
 
     // from register interface
     .we     (perf_counter_enable_1_issue_fpu_1_we),
@@ -1214,13 +1255,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[issue_fpu_seq_1]: 4:4
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_1_issue_fpu_seq_1 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[35]),
 
     // from register interface
     .we     (perf_counter_enable_1_issue_fpu_seq_1_we),
@@ -1240,13 +1282,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[issue_core_to_fpu_1]: 5:5
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_1_issue_core_to_fpu_1 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[36]),
 
     // from register interface
     .we     (perf_counter_enable_1_issue_core_to_fpu_1_we),
@@ -1266,13 +1309,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[retired_instr_1]: 6:6
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_1_retired_instr_1 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[37]),
 
     // from register interface
     .we     (perf_counter_enable_1_retired_instr_1_we),
@@ -1292,13 +1336,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[retired_load_1]: 7:7
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_1_retired_load_1 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[38]),
 
     // from register interface
     .we     (perf_counter_enable_1_retired_load_1_we),
@@ -1318,13 +1363,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[retired_i_1]: 8:8
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_1_retired_i_1 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[39]),
 
     // from register interface
     .we     (perf_counter_enable_1_retired_i_1_we),
@@ -1344,13 +1390,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[retired_acc_1]: 9:9
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_1_retired_acc_1 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[40]),
 
     // from register interface
     .we     (perf_counter_enable_1_retired_acc_1_we),
@@ -1370,13 +1417,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[dma_aw_stall_1]: 10:10
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_1_dma_aw_stall_1 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[41]),
 
     // from register interface
     .we     (perf_counter_enable_1_dma_aw_stall_1_we),
@@ -1396,13 +1444,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[dma_ar_stall_1]: 11:11
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_1_dma_ar_stall_1 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[42]),
 
     // from register interface
     .we     (perf_counter_enable_1_dma_ar_stall_1_we),
@@ -1422,13 +1471,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[dma_r_stall_1]: 12:12
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_1_dma_r_stall_1 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[43]),
 
     // from register interface
     .we     (perf_counter_enable_1_dma_r_stall_1_we),
@@ -1448,13 +1498,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[dma_w_stall_1]: 13:13
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_1_dma_w_stall_1 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[44]),
 
     // from register interface
     .we     (perf_counter_enable_1_dma_w_stall_1_we),
@@ -1474,13 +1525,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[dma_buf_w_stall_1]: 14:14
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_1_dma_buf_w_stall_1 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[45]),
 
     // from register interface
     .we     (perf_counter_enable_1_dma_buf_w_stall_1_we),
@@ -1500,13 +1552,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[dma_buf_r_stall_1]: 15:15
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_1_dma_buf_r_stall_1 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[46]),
 
     // from register interface
     .we     (perf_counter_enable_1_dma_buf_r_stall_1_we),
@@ -1526,13 +1579,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[dma_aw_done_1]: 16:16
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_1_dma_aw_done_1 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[47]),
 
     // from register interface
     .we     (perf_counter_enable_1_dma_aw_done_1_we),
@@ -1552,13 +1606,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[dma_aw_bw_1]: 17:17
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_1_dma_aw_bw_1 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[48]),
 
     // from register interface
     .we     (perf_counter_enable_1_dma_aw_bw_1_we),
@@ -1578,13 +1633,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[dma_ar_done_1]: 18:18
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_1_dma_ar_done_1 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[49]),
 
     // from register interface
     .we     (perf_counter_enable_1_dma_ar_done_1_we),
@@ -1604,13 +1660,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[dma_ar_bw_1]: 19:19
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_1_dma_ar_bw_1 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[50]),
 
     // from register interface
     .we     (perf_counter_enable_1_dma_ar_bw_1_we),
@@ -1630,13 +1687,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[dma_r_done_1]: 20:20
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_1_dma_r_done_1 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[51]),
 
     // from register interface
     .we     (perf_counter_enable_1_dma_r_done_1_we),
@@ -1656,13 +1714,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[dma_r_bw_1]: 21:21
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_1_dma_r_bw_1 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[52]),
 
     // from register interface
     .we     (perf_counter_enable_1_dma_r_bw_1_we),
@@ -1682,13 +1741,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[dma_w_done_1]: 22:22
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_1_dma_w_done_1 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[53]),
 
     // from register interface
     .we     (perf_counter_enable_1_dma_w_done_1_we),
@@ -1708,13 +1768,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[dma_w_bw_1]: 23:23
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_1_dma_w_bw_1 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[54]),
 
     // from register interface
     .we     (perf_counter_enable_1_dma_w_bw_1_we),
@@ -1734,13 +1795,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[dma_b_done_1]: 24:24
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_1_dma_b_done_1 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[55]),
 
     // from register interface
     .we     (perf_counter_enable_1_dma_b_done_1_we),
@@ -1760,13 +1822,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[dma_busy_1]: 25:25
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_1_dma_busy_1 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[56]),
 
     // from register interface
     .we     (perf_counter_enable_1_dma_busy_1_we),
@@ -1786,13 +1849,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[icache_miss_1]: 26:26
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_1_icache_miss_1 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[57]),
 
     // from register interface
     .we     (perf_counter_enable_1_icache_miss_1_we),
@@ -1812,13 +1876,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[icache_hit_1]: 27:27
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_1_icache_hit_1 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[58]),
 
     // from register interface
     .we     (perf_counter_enable_1_icache_hit_1_we),
@@ -1838,13 +1903,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[icache_prefetch_1]: 28:28
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_1_icache_prefetch_1 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[59]),
 
     // from register interface
     .we     (perf_counter_enable_1_icache_prefetch_1_we),
@@ -1864,13 +1930,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[icache_double_hit_1]: 29:29
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_1_icache_double_hit_1 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[60]),
 
     // from register interface
     .we     (perf_counter_enable_1_icache_double_hit_1_we),
@@ -1890,13 +1957,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[icache_stall_1]: 30:30
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_1_icache_stall_1 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[61]),
 
     // from register interface
     .we     (perf_counter_enable_1_icache_stall_1_we),
@@ -1920,13 +1988,14 @@ module spatz_cluster_peripheral_reg_top #(
   // Subregister 0 of Multireg hart_select
   // R[hart_select_0]: V(False)
 
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (10),
     .SWACCESS("RW"),
     .RESVAL  (10'h0)
   ) u_hart_select_0 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[62]),
 
     // from register interface
     .we     (hart_select_0_we),
@@ -1947,13 +2016,14 @@ module spatz_cluster_peripheral_reg_top #(
   // Subregister 1 of Multireg hart_select
   // R[hart_select_1]: V(False)
 
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (10),
     .SWACCESS("RW"),
     .RESVAL  (10'h0)
   ) u_hart_select_1 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[63]),
 
     // from register interface
     .we     (hart_select_1_we),
@@ -2056,13 +2126,14 @@ module spatz_cluster_peripheral_reg_top #(
 
   // R[icache_prefetch_enable]: V(False)
 
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("WO"),
     .RESVAL  (1'h1)
   ) u_icache_prefetch_enable (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[64]),
 
     // from register interface
     .we     (icache_prefetch_enable_we),
@@ -2082,13 +2153,14 @@ module spatz_cluster_peripheral_reg_top #(
 
   // R[spatz_status]: V(False)
 
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("WO"),
     .RESVAL  (1'h0)
   ) u_spatz_status (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[65]),
 
     // from register interface
     .we     (spatz_status_we),
@@ -2108,13 +2180,14 @@ module spatz_cluster_peripheral_reg_top #(
 
   // R[cluster_boot_control]: V(False)
 
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (32),
     .SWACCESS("RW"),
     .RESVAL  (32'h0)
   ) u_cluster_boot_control (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[66]),
 
     // from register interface
     .we     (cluster_boot_control_we),
@@ -2135,13 +2208,14 @@ module spatz_cluster_peripheral_reg_top #(
 
   // R[cluster_eoc_exit]: V(False)
 
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (32),
     .SWACCESS("RW"),
     .RESVAL  (32'h0)
   ) u_cluster_eoc_exit (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[67]),
 
     // from register interface
     .we     (cluster_eoc_exit_we),
@@ -2162,13 +2236,14 @@ module spatz_cluster_peripheral_reg_top #(
 
   // R[quad_cfg_array]: V(False)
 
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (32),
     .SWACCESS("RW"),
     .RESVAL  (32'h0)
   ) u_quad_cfg_array (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[69]),
 
     // from register interface
     .we     (quad_cfg_array_we),

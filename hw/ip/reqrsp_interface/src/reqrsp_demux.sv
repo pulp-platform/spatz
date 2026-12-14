@@ -59,26 +59,27 @@ module reqrsp_demux #(
   end
 
   // Remember selected master for correct forwarding of read data/acknowledge.
-  logic id_fifo_fault;
+  logic id_fifo_fault_o;
   rel_fifo #(
-    .FallThrough ( 1'b0 ),
-    .DataWidth ( NrPorts ),
-    .Depth ( RespDepth )
-  ) i_id_fifo (
-    .clk_i,
-    .rst_ni,
-    .flush_i (1'b0),
-    .testmode_i (1'b0),
-    .full_o (fifo_full),
-    .empty_o (fifo_empty),
-    .usage_o ( ),
-    // Onehot mask.
-    .data_i (fifo_data),
-    .push_i (push_id_fifo),
-    .data_o (fwd),
-    .pop_i (pop_id_fifo),
-    .fault_o (id_fifo_fault)
-  );
+      .FallThrough (1'b0),
+      .DataWidth (NrPorts),
+      .Depth (RespDepth)
+    ) i_id_fifo (
+      .clk_i,
+      .rst_ni,
+      .flush_i (1'b0),
+      .testmode_i (1'b0),
+      .full_o (fifo_full),
+      .empty_o (fifo_empty),
+      .usage_o (),
+      .data_i (fifo_data),
+      .push_i (push_id_fifo),
+      .data_o (fwd),
+      .pop_i (pop_id_fifo),
+      .fault_o (id_fifo_fault_o)
+    );
+
+    assign fault_o = id_fifo_fault_o;
 
   assign fault_o = id_fifo_fault;
 
