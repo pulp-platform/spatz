@@ -1827,6 +1827,7 @@ module spatz_cluster
     .cluster_probe_o          (cluster_probe_o       ),
     .quad_cfg_array_o         (quad_cfg_array        ),
     .tcdm_init_o              (tcdm_init             ),
+    .tmr_fault_o              (periph_tmr_fault      ),
     .tcdm_init_busy_i         (|sram_init_busy       ),
     .tcdm_scrub_interval_o    (tcdm_scrub_interval   ),
     .perf_counter_o           (perf_counter          )
