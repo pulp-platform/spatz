@@ -59,7 +59,7 @@ module reqrsp_demux #(
   end
 
   // Remember selected master for correct forwarding of read data/acknowledge.
-  logic id_fifo_fault_o;
+  logic id_fifo_fault;
   rel_fifo #(
       .FallThrough (1'b0),
       .DataWidth (NrPorts),
@@ -76,12 +76,10 @@ module reqrsp_demux #(
       .push_i (push_id_fifo),
       .data_o (fwd),
       .pop_i (pop_id_fifo),
-      .fault_o (id_fifo_fault_o)
+      .fault_o (id_fifo_fault)
     );
 
-    assign fault_o = id_fifo_fault_o;
-
-  assign fault_o = id_fifo_fault;
+    assign fault_o = id_fifo_fault;
 
   // Response data routing.
   always_comb begin
