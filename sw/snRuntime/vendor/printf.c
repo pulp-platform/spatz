@@ -327,6 +327,109 @@ static size_t _ntoa_long_long(out_fct_type out, char* buffer, size_t idx, size_t
 #endif  // PRINTF_SUPPORT_LONG_LONG
 
 
+#if defined(PRINTF_SUPPORT_F32)
+static size_t _ftoa_f32(out_fct_type out, char* buffer, size_t idx, size_t maxlen, unsigned int bits, unsigned int prec, unsigned int width, unsigned int flags)
+{
+  char buf[PRINTF_FTOA_BUFFER_SIZE];
+  size_t len = 0U;
+
+  static const unsigned long pow10[] = { 1, 10, 100, 1000, 10000, 100000, 1000000, 10000000, 100000000, 1000000000 };
+
+  const bool negative = (bits >> 31U) != 0U;
+  int expo = (int)((bits >> 23U) & 0xFFU);
+  unsigned long long mant = bits & 0x7FFFFFU;
+
+  if (expo == 0xFF) {
+    if (mant)
+      return _out_rev(out, buffer, idx, maxlen, "nan", 3, width, flags);
+    if (negative)
+      return _out_rev(out, buffer, idx, maxlen, "fni-", 4, width, flags);
+    return _out_rev(out, buffer, idx, maxlen, (flags & FLAGS_PLUS) ? "fni+" : "fni", (flags & FLAGS_PLUS) ? 4U : 3U, width, flags);
+  }
+
+  if (expo) mant |= 1ULL << 23U; else expo = 1;
+  const int e2 = expo - 150;
+  if (e2 > 39)
+    return _out_rev(out, buffer, idx, maxlen, "fvo", 3, width, flags);
+
+  if (!(flags & FLAGS_PRECISION)) {
+    prec = PRINTF_DEFAULT_FLOAT_PRECISION;
+  }
+  while ((len < PRINTF_FTOA_BUFFER_SIZE) && (prec > 9U)) {
+    buf[len++] = '0';
+    prec--;
+  }
+
+  unsigned long long whole;
+  unsigned long long frac = 0ULL;
+  if (e2 >= 0) {
+    whole = mant << e2;
+  } else {
+    const int sh = -e2;
+    unsigned long long scaled = 0ULL;
+    if (sh < 64) {
+      const unsigned long long num  = mant * pow10[prec];
+      const unsigned long long rem  = num & ((1ULL << sh) - 1ULL);
+      const unsigned long long half = 1ULL << (sh - 1);
+      scaled = num >> sh;
+      if ((rem > half) || ((rem == half) && (scaled & 1ULL))) {
+        ++scaled;
+      }
+    }
+    whole = scaled / pow10[prec];
+    frac  = scaled % pow10[prec];
+  }
+
+  if (prec) {
+    unsigned int count = prec;
+    while (len < PRINTF_FTOA_BUFFER_SIZE) {
+      --count;
+      buf[len++] = (char)(48U + (unsigned int)(frac % 10U));
+      if (!(frac /= 10U)) {
+        break;
+      }
+    }
+    while ((len < PRINTF_FTOA_BUFFER_SIZE) && (count-- > 0U)) {
+      buf[len++] = '0';
+    }
+    if (len < PRINTF_FTOA_BUFFER_SIZE) {
+      buf[len++] = '.';
+    }
+  }
+
+  while (len < PRINTF_FTOA_BUFFER_SIZE) {
+    buf[len++] = (char)(48U + (unsigned int)(whole % 10U));
+    if (!(whole /= 10U)) {
+      break;
+    }
+  }
+
+  if (!(flags & FLAGS_LEFT) && (flags & FLAGS_ZEROPAD)) {
+    if (width && (negative || (flags & (FLAGS_PLUS | FLAGS_SPACE)))) {
+      width--;
+    }
+    while ((len < width) && (len < PRINTF_FTOA_BUFFER_SIZE)) {
+      buf[len++] = '0';
+    }
+  }
+
+  if (len < PRINTF_FTOA_BUFFER_SIZE) {
+    if (negative) {
+      buf[len++] = '-';
+    }
+    else if (flags & FLAGS_PLUS) {
+      buf[len++] = '+';
+    }
+    else if (flags & FLAGS_SPACE) {
+      buf[len++] = ' ';
+    }
+  }
+
+  return _out_rev(out, buffer, idx, maxlen, buf, len, width, flags);
+}
+#endif
+
+
 #if defined(PRINTF_SUPPORT_FLOAT)
 
 #if defined(PRINTF_SUPPORT_EXPONENTIAL)
@@ -754,6 +857,13 @@ static int _vsnprintf(out_fct_type out, char* buffer, const size_t maxlen, const
         format++;
         break;
       }
+#if defined(PRINTF_SUPPORT_F32)
+      case 'f' :
+      case 'F' :
+        idx = _ftoa_f32(out, buffer, idx, maxlen, va_arg(va, unsigned int), precision, width, flags);
+        format++;
+        break;
+#endif
 #if defined(PRINTF_SUPPORT_FLOAT)
       case 'f' :
       case 'F' :
