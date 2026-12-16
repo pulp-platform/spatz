@@ -90,7 +90,7 @@ packages:
     - common_verification
     - redundancy_cells
   quadrilatero:
-    revision: 5316597abdbc55e144d98169bff656e737fa18bd
+    revision: c7096c0fb310ae9e9eec3e293fa288f9194779cd
     version: null
     source:
       Git: https://iis-git.ee.ethz.ch/quadrilatero/quadrilatero.git
