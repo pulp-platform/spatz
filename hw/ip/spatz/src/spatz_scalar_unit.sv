@@ -32,29 +32,103 @@ module spatz_scalar_unit
     input  logic                                   rst_ni,
     input  logic [31:0]                            hart_id_i,
     // Snitch Issue
-    input  logic                                   issue_valid_i,
+    input  logic [2:0]                             issue_valid_i,
     output logic                                   scalar_correctable_fault_o,
     output logic                                   scalar_uncorrectable_fault_o,
-    output logic                                   issue_ready_o,
-    input  spatz_issue_req_t                       issue_req_i,
-    output spatz_issue_rsp_t                       issue_rsp_o,
-    output logic                                   rsp_valid_o,
-    input  logic                                   rsp_ready_i,
-    output spatz_rsp_t                             rsp_o,
+    output logic [2:0]                             issue_ready_o,
+    input  spatz_issue_req_t [2:0]                 issue_req_i,
+    output spatz_issue_rsp_t [2:0]                 issue_rsp_o,
+    output logic [2:0]                             rsp_valid_o,
+    input  logic [2:0]                             rsp_ready_i,
+    output spatz_rsp_t [2:0]                       rsp_o,
     // FPU untimed sidechannel
-    input  roundmode_e                             fpu_rnd_mode_i,
-    input  fmt_mode_t                              fpu_fmt_mode_i,
-    output status_t                                fpu_status_o
+    input  roundmode_e [2:0]                       fpu_rnd_mode_i,
+    input  fmt_mode_t [2:0]                        fpu_fmt_mode_i,
+    output status_t [2:0]                          fpu_status_o
   );
-
-  // TMR fault flags of the triplicated FFs
-  logic [9-1:0] ff_tmr_err_0;
-  logic [12*(N_FPU)-1:0] ff_tmr_err_1;
-  logic ff_tmr_fault_any;
-  assign ff_tmr_fault_any = (|ff_tmr_err_0) | (|ff_tmr_err_1);
 
 // Include FF
 `include "common_cells/registers.svh"
+
+  // Instruction tag (propagated together with the operands through the pipelines)
+  typedef struct packed {
+    spatz_id_t id;
+
+    vew_e vsew;
+    vlen_t vstart;
+
+    // Encodes both the scalar RD and the VD address in the VRF
+    vfu_rsp_addr_t vd_addr;
+    logic wb;
+    logic last;
+
+    // Is this a narrowing instruction?
+    logic narrowing;
+    logic narrowing_upper;
+
+    // Is this a reduction?
+    logic reduction;
+  } vfu_tag_t;
+
+  typedef enum logic {
+    VFU_RunningIPU, VFU_RunningFPU
+   } state_t;
+
+  typedef struct packed {
+    elen_t       operand1;
+    elen_t       operand2;
+    elen_t       operand3;
+    operation_e  op;
+    fp_format_e  src_fmt;
+    fp_format_e  dst_fmt;
+    int_format_e int_fmt;
+    logic        op_mode;
+    logic        vectorial_op;
+    roundmode_e  rm;
+    vfu_tag_t    input_tag;
+    logic        in_valid;
+  } fpu_pipe_t;
+
+  typedef struct packed {
+    logic [NrParallelInstructions-1:0] running_insn;
+    logic                              req_buffer_full;
+    spatz_req_t                        req_buffer_data;
+    logic                              vfu_rsp_a_full;
+    logic                              vfu_rsp_b_full;
+    vfu_rsp_t                          vfu_rsp_a_data;
+    vfu_rsp_t                          vfu_rsp_b_data;
+    logic                              rsp_a_full;
+    logic                              rsp_b_full;
+    logic [$bits(spatz_rsp_t)-1:0]     rsp_a_data;
+    logic [$bits(spatz_rsp_t)-1:0]     rsp_b_data;
+    logic                              op_a_full;
+    logic                              op_b_full;
+    spatz_req_t                        op_a_data;
+    spatz_req_t                        op_b_data;
+    vlen_t                             vl;
+    logic                              busy;
+    state_t                            state;
+    logic [NrParallelInstructions-1:0] running;
+    logic                              narrowing_upper;
+    logic                              widening_upper;
+    logic [N_FPU-1:0]                  fpu_busy;
+    status_t [N_FPU-1:0]               fpu_status;
+    fpu_pipe_t [N_FPU-1:0]             fpu_pipe;
+  } seq_t;
+
+  function automatic seq_t seq_rst();
+    seq_rst       = '0;
+    seq_rst.state = VFU_RunningFPU;
+  endfunction
+
+  localparam seq_t SeqRst = seq_rst();
+
+  seq_t       seq_d [3];
+  seq_t       seq_q [3];
+  seq_t       seq_v [3];
+  logic [2:0] seq_err;
+
+  for (genvar i = 0; i < 3; i++) begin : gen_tmr
 
   /////////////
   // Signals //
@@ -96,8 +170,8 @@ module spatz_scalar_unit
     .decoder_rsp_o      (decoder_rsp      ),
     .decoder_rsp_valid_o(decoder_rsp_valid),
     // FPU untimed sidechannel
-    .fpu_rnd_mode_i     (fpu_rnd_mode_i   ),
-    .fpu_fmt_mode_i     (fpu_fmt_mode_i   )
+    .fpu_rnd_mode_i     (fpu_rnd_mode_i[i]   ),
+    .fpu_fmt_mode_i     (fpu_fmt_mode_i[i]   )
   );
 
   // Decode new instruction if new request arrives
@@ -106,12 +180,12 @@ module spatz_scalar_unit
     decoder_req_valid = 1'b0;
 
     // Decode new instruction if one is received and spatz is ready
-    if (issue_valid_i && issue_ready_o) begin
-      decoder_req.instr = issue_req_i.data_op;
-      decoder_req.rs1   = issue_req_i.data_arga;
-      decoder_req.rs2   = issue_req_i.data_argb;
-      decoder_req.rsd   = issue_req_i.data_argc;
-      decoder_req.rd    = issue_req_i.id;
+    if (issue_valid_i[i] && issue_ready_o[i]) begin
+      decoder_req.instr = issue_req_i[i].data_op;
+      decoder_req.rs1   = issue_req_i[i].data_arga;
+      decoder_req.rs2   = issue_req_i[i].data_argb;
+      decoder_req.rsd   = issue_req_i[i].data_argc;
+      decoder_req.rd    = issue_req_i[i].id;
       decoder_req.vtype =   '0;
       decoder_req_valid = 1'b1;
     end
@@ -127,20 +201,11 @@ module spatz_scalar_unit
   logic       req_buffer_ready, req_buffer_valid, req_buffer_pop;
 
   // One element wide instruction buffer
-  fall_through_register #(
-    .T(spatz_req_t)
-  ) i_req_buffer (
-    .clk_i     (clk_i                ),
-    .rst_ni    (rst_ni               ),
-    .clr_i     (1'b0                 ),
-    .testmode_i(1'b0                 ),
-    .ready_o   (req_buffer_ready     ),
-    .valid_o   (req_buffer_valid     ),
-    .data_i    (decoder_rsp.spatz_req),
-    .valid_i   (decoder_rsp_valid    ),
-    .data_o    (buffer_spatz_req     ),
-    .ready_i   (req_buffer_pop       )
-  );
+  assign req_buffer_ready         = !seq_v[i].req_buffer_full;
+  assign req_buffer_valid         = seq_v[i].req_buffer_full || decoder_rsp_valid;
+  assign buffer_spatz_req         = seq_v[i].req_buffer_full ? seq_v[i].req_buffer_data : decoder_rsp.spatz_req;
+  assign seq_d[i].req_buffer_full = seq_v[i].req_buffer_full ? !req_buffer_pop : (decoder_rsp_valid && !req_buffer_pop);
+  assign seq_d[i].req_buffer_data = (decoder_rsp_valid && !seq_v[i].req_buffer_full) ? decoder_rsp.spatz_req : seq_v[i].req_buffer_data;
 
   /////////////
   // Issuing //
@@ -157,13 +222,8 @@ module spatz_scalar_unit
   logic      [NrParallelInstructions-1:0] running_insn_d, running_insn_q;
   spatz_id_t                              next_insn_id;
   logic                                   running_insn_full;
-  // TMR: running_insn_q (voted value in running_insn_q, copies running_insn_q0..2)
-  logic      [NrParallelInstructions-1:0] running_insn_q0, running_insn_q1, running_insn_q2;
-  `FF(running_insn_q0, running_insn_d, '0)
-  `FF(running_insn_q1, running_insn_d, '0)
-  `FF(running_insn_q2, running_insn_d, '0)
-  bitwise_TMR_voter_fail #(.DataWidth($bits(running_insn_q)), .VoterType(1)) i_running_insn_q_voter (
-    .a_i(running_insn_q0), .b_i(running_insn_q1), .c_i(running_insn_q2), .majority_o(running_insn_q), .fault_detected_o(ff_tmr_err_0[0]));
+  assign running_insn_q        = seq_v[i].running_insn;
+  assign seq_d[i].running_insn = running_insn_d;
 
   find_first_one #(
     .WIDTH(NrParallelInstructions)
@@ -207,13 +267,13 @@ module spatz_scalar_unit
 
   // Respond to core about the decoded instruction.
   always_comb begin : acc_issue_resp
-    issue_rsp_o = '0;
+    issue_rsp_o[i] = '0;
 
     // Is there something running on Spatz? If so, prevent Snitch from reading the fcsr register
-    issue_rsp_o.isfloat = |running_insn_q;
+    issue_rsp_o[i].isfloat = |running_insn_q;
 
     // We have a new valid instruction
-    issue_rsp_o.accept = decoder_rsp_valid && !decoder_rsp.instr_illegal;
+    issue_rsp_o[i].accept = decoder_rsp_valid && !decoder_rsp.instr_illegal;
   end // acc_issue_resp
 
   //////////////
@@ -221,42 +281,43 @@ module spatz_scalar_unit
   //////////////
 
 
-  logic [1:0] vfu_scalar_response_err;
-  rel_spill_register #(
-    .TmrHandshake(1'b0),
-    .T(vfu_rsp_t)
-  ) i_vfu_scalar_response (
-    .clk_i  (clk_i                          ),
-    .rst_ni (rst_ni                         ),
-    .data_i (vfu_rsp                        ),
-    .valid_i(vfu_rsp_valid && vfu_rsp.wb    ),
-    .ready_o(vfu_rsp_ready                  ),
-    .data_o (spatz_rsp                      ),
-    .valid_o(rsp_valid_d                    ),
-    .ready_i(rsp_ready_d                    ),
-    .err_o            (vfu_scalar_response_err),
-    .data_corrector_o (),
-    .data_corrected_i ('0)
-  );
+  logic vfu_rsp_a_fill, vfu_rsp_a_drain, vfu_rsp_b_fill, vfu_rsp_b_drain;
 
-  logic [1:0] spatz_rsp_register_err;
-  rel_spill_register #(
-    .TmrHandshake(1'b0),
-    .T     (spatz_rsp_t ),
-    .Bypass(!RegisterRsp)
-  ) i_spatz_rsp_register (
-    .clk_i  (clk_i       ),
-    .rst_ni (rst_ni      ),
-    .data_i (rsp_d       ),
-    .valid_i(rsp_valid_d ),
-    .ready_o(rsp_ready_d ),
-    .data_o (rsp_o       ),
-    .valid_o(rsp_valid_o ),
-    .ready_i(rsp_ready_i ),
-    .err_o            (spatz_rsp_register_err),
-    .data_corrector_o (),
-    .data_corrected_i ('0)
-  );
+  assign vfu_rsp_ready           = !seq_v[i].vfu_rsp_a_full || !seq_v[i].vfu_rsp_b_full;
+  assign rsp_valid_d             = seq_v[i].vfu_rsp_a_full | seq_v[i].vfu_rsp_b_full;
+  assign spatz_rsp               = seq_v[i].vfu_rsp_b_full ? seq_v[i].vfu_rsp_b_data : seq_v[i].vfu_rsp_a_data;
+  assign vfu_rsp_a_fill          = (vfu_rsp_valid && vfu_rsp.wb) && vfu_rsp_ready;
+  assign vfu_rsp_a_drain         = seq_v[i].vfu_rsp_a_full && !seq_v[i].vfu_rsp_b_full;
+  assign vfu_rsp_b_fill          = vfu_rsp_a_drain && !rsp_ready_d;
+  assign vfu_rsp_b_drain         = seq_v[i].vfu_rsp_b_full && rsp_ready_d;
+  assign seq_d[i].vfu_rsp_a_full = (vfu_rsp_a_fill || vfu_rsp_a_drain) ? vfu_rsp_a_fill : seq_v[i].vfu_rsp_a_full;
+  assign seq_d[i].vfu_rsp_b_full = (vfu_rsp_b_fill || vfu_rsp_b_drain) ? vfu_rsp_b_fill : seq_v[i].vfu_rsp_b_full;
+  assign seq_d[i].vfu_rsp_a_data = vfu_rsp_a_fill ? vfu_rsp : seq_v[i].vfu_rsp_a_data;
+  assign seq_d[i].vfu_rsp_b_data = vfu_rsp_b_fill ? seq_v[i].vfu_rsp_a_data : seq_v[i].vfu_rsp_b_data;
+
+  if (RegisterRsp) begin : gen_rsp_register
+    logic rsp_a_fill, rsp_a_drain, rsp_b_fill, rsp_b_drain;
+
+    assign rsp_ready_d         = !seq_v[i].rsp_a_full || !seq_v[i].rsp_b_full;
+    assign rsp_valid_o[i]      = seq_v[i].rsp_a_full | seq_v[i].rsp_b_full;
+    assign rsp_o[i]            = seq_v[i].rsp_b_full ? seq_v[i].rsp_b_data : seq_v[i].rsp_a_data;
+    assign rsp_a_fill          = rsp_valid_d && rsp_ready_d;
+    assign rsp_a_drain         = seq_v[i].rsp_a_full && !seq_v[i].rsp_b_full;
+    assign rsp_b_fill          = rsp_a_drain && !rsp_ready_i[i];
+    assign rsp_b_drain         = seq_v[i].rsp_b_full && rsp_ready_i[i];
+    assign seq_d[i].rsp_a_full = (rsp_a_fill || rsp_a_drain) ? rsp_a_fill : seq_v[i].rsp_a_full;
+    assign seq_d[i].rsp_b_full = (rsp_b_fill || rsp_b_drain) ? rsp_b_fill : seq_v[i].rsp_b_full;
+    assign seq_d[i].rsp_a_data = rsp_a_fill ? rsp_d : seq_v[i].rsp_a_data;
+    assign seq_d[i].rsp_b_data = rsp_b_fill ? seq_v[i].rsp_a_data : seq_v[i].rsp_b_data;
+  end else begin : gen_rsp_bypass
+    assign rsp_ready_d         = rsp_ready_i[i];
+    assign rsp_valid_o[i]      = rsp_valid_d;
+    assign rsp_o[i]            = rsp_d;
+    assign seq_d[i].rsp_a_full = 1'b0;
+    assign seq_d[i].rsp_b_full = 1'b0;
+    assign seq_d[i].rsp_a_data = '0;
+    assign seq_d[i].rsp_b_data = '0;
+  end
 
   // Retire an operation/instruction and write back result to core
   // if necessary.
@@ -265,27 +326,7 @@ module spatz_scalar_unit
   assign rsp_d.error   = 1'b0;
 
   // Signal to core that Spatz is ready for a new instruction
-  assign issue_ready_o = req_buffer_ready;
-
-  // Instruction tag (propagated together with the operands through the pipelines)
-  typedef struct packed {
-    spatz_id_t id;
-
-    vew_e vsew;
-    vlen_t vstart;
-
-    // Encodes both the scalar RD and the VD address in the VRF
-    vfu_rsp_addr_t vd_addr;
-    logic wb;
-    logic last;
-
-    // Is this a narrowing instruction?
-    logic narrowing;
-    logic narrowing_upper;
-
-    // Is this a reduction?
-    logic reduction;
-  } vfu_tag_t;
+  assign issue_ready_o[i] = req_buffer_ready;
 
   ///////////////////////
   //  Operation queue  //
@@ -295,23 +336,19 @@ module spatz_scalar_unit
   logic       spatz_req_valid;
   logic       spatz_req_ready;
 
-  logic [1:0] operation_queue_err;
-  rel_spill_register #(
-    .TmrHandshake(1'b0),
-    .T(spatz_req_t)
-  ) i_operation_queue (
-    .clk_i  (clk_i          ),
-    .rst_ni (rst_ni         ),
-    .data_i (vfu_req        ),
-    .valid_i(vfu_req_valid  ),
-    .ready_o(vfu_req_ready  ),
-    .data_o (spatz_req      ),
-    .valid_o(spatz_req_valid),
-    .ready_i(spatz_req_ready),
-    .err_o            (operation_queue_err),
-    .data_corrector_o (),
-    .data_corrected_i ('0)
-  );
+  logic op_a_fill, op_a_drain, op_b_fill, op_b_drain;
+
+  assign vfu_req_ready      = !seq_v[i].op_a_full || !seq_v[i].op_b_full;
+  assign spatz_req_valid    = seq_v[i].op_a_full | seq_v[i].op_b_full;
+  assign spatz_req          = seq_v[i].op_b_full ? seq_v[i].op_b_data : seq_v[i].op_a_data;
+  assign op_a_fill          = vfu_req_valid && vfu_req_ready;
+  assign op_a_drain         = seq_v[i].op_a_full && !seq_v[i].op_b_full;
+  assign op_b_fill          = op_a_drain && !spatz_req_ready;
+  assign op_b_drain         = seq_v[i].op_b_full && spatz_req_ready;
+  assign seq_d[i].op_a_full = (op_a_fill || op_a_drain) ? op_a_fill : seq_v[i].op_a_full;
+  assign seq_d[i].op_b_full = (op_b_fill || op_b_drain) ? op_b_fill : seq_v[i].op_b_full;
+  assign seq_d[i].op_a_data = op_a_fill ? vfu_req : seq_v[i].op_a_data;
+  assign seq_d[i].op_b_data = op_b_fill ? seq_v[i].op_a_data : seq_v[i].op_b_data;
 
   ///////////////
   //  Control  //
@@ -319,44 +356,22 @@ module spatz_scalar_unit
 
   // Vector length counter
   vlen_t vl_q, vl_d;
-  // TMR: vl_q (voted value in vl_q, copies vl_q0..2)
-  vlen_t vl_q0, vl_q1, vl_q2;
-  `FF(vl_q0, vl_d, '0)
-  `FF(vl_q1, vl_d, '0)
-  `FF(vl_q2, vl_d, '0)
-  logic [$bits(vl_q)-1:0] vl_q_vote;
-  bitwise_TMR_voter_fail #(.DataWidth($bits(vl_q)), .VoterType(1)) i_vl_q_voter (
-    .a_i(vl_q0), .b_i(vl_q1), .c_i(vl_q2), .majority_o(vl_q_vote), .fault_detected_o(ff_tmr_err_0[1]));
-  assign vl_q = vlen_t'(vl_q_vote);
+  assign vl_q        = seq_v[i].vl;
+  assign seq_d[i].vl = vl_d;
 
   // Are we busy?
   logic busy_q, busy_d;
-  // TMR: busy_q (voted value in busy_q, copies busy_q0..2)
-  logic busy_q0, busy_q1, busy_q2;
-  `FF(busy_q0, busy_d, 1'b0)
-  `FF(busy_q1, busy_d, 1'b0)
-  `FF(busy_q2, busy_d, 1'b0)
-  bitwise_TMR_voter_fail #(.DataWidth($bits(busy_q)), .VoterType(1)) i_busy_q_voter (
-    .a_i(busy_q0), .b_i(busy_q1), .c_i(busy_q2), .majority_o(busy_q), .fault_detected_o(ff_tmr_err_0[2]));
+  assign busy_q        = seq_v[i].busy;
+  assign seq_d[i].busy = busy_d;
 
   // Number of elements in one VRF word
   logic [$clog2(N_FU*(ELEN/8)):0] nr_elem_word;
   assign nr_elem_word = (N_FU * (1 << (MAXEW - spatz_req.vtype.vsew))) >> spatz_req.op_arith.is_narrowing;
 
   // Are we running integer or floating-point instructions?
-  typedef enum logic {
-    VFU_RunningIPU, VFU_RunningFPU
-   } state_t;
    state_t state_d, state_q;
-  // TMR: state_q (voted value in state_q, copies state_q0..2)
-  state_t state_q0, state_q1, state_q2;
-  `FF(state_q0, state_d, VFU_RunningFPU)
-  `FF(state_q1, state_d, VFU_RunningFPU)
-  `FF(state_q2, state_d, VFU_RunningFPU)
-  logic [$bits(state_q)-1:0] state_q_vote;
-  bitwise_TMR_voter_fail #(.DataWidth($bits(state_q)), .VoterType(1)) i_state_q_voter (
-    .a_i(state_q0), .b_i(state_q1), .c_i(state_q2), .majority_o(state_q_vote), .fault_detected_o(ff_tmr_err_0[3]));
-  assign state_q = state_t'(state_q_vote);
+  assign state_q        = seq_v[i].state;
+  assign seq_d[i].state = state_d;
 
   // Propagate the tags through the functional units
   vfu_tag_t ipu_result_tag, fpu_result_tag, result_tag;
@@ -403,13 +418,8 @@ module spatz_scalar_unit
 
   // Currently running instructions
   logic [NrParallelInstructions-1:0] running_d, running_q;
-  // TMR: running_q (voted value in running_q, copies running_q0..2)
-  logic [NrParallelInstructions-1:0] running_q0, running_q1, running_q2;
-  `FF(running_q0, running_d, '0)
-  `FF(running_q1, running_d, '0)
-  `FF(running_q2, running_d, '0)
-  bitwise_TMR_voter_fail #(.DataWidth($bits(running_q)), .VoterType(1)) i_running_q_voter (
-    .a_i(running_q0), .b_i(running_q1), .c_i(running_q2), .majority_o(running_q), .fault_detected_o(ff_tmr_err_0[4]));
+  assign running_q        = seq_v[i].running;
+  assign seq_d[i].running = running_d;
 
   // Is this a FPU instruction
   logic is_fpu_insn;
@@ -429,23 +439,13 @@ module spatz_scalar_unit
 
   // Are we producing the upper or lower part of the results of a narrowing instruction?
   logic narrowing_upper_d, narrowing_upper_q;
-  // TMR: narrowing_upper_q (voted value in narrowing_upper_q, copies narrowing_upper_q0..2)
-  logic narrowing_upper_q0, narrowing_upper_q1, narrowing_upper_q2;
-  `FF(narrowing_upper_q0, narrowing_upper_d, 1'b0)
-  `FF(narrowing_upper_q1, narrowing_upper_d, 1'b0)
-  `FF(narrowing_upper_q2, narrowing_upper_d, 1'b0)
-  bitwise_TMR_voter_fail #(.DataWidth($bits(narrowing_upper_q)), .VoterType(1)) i_narrowing_upper_q_voter (
-    .a_i(narrowing_upper_q0), .b_i(narrowing_upper_q1), .c_i(narrowing_upper_q2), .majority_o(narrowing_upper_q), .fault_detected_o(ff_tmr_err_0[5]));
+  assign narrowing_upper_q        = seq_v[i].narrowing_upper;
+  assign seq_d[i].narrowing_upper = narrowing_upper_d;
 
   // Are we reading the upper or lower part of the operands of a widening instruction?
   logic widening_upper_d, widening_upper_q;
-  // TMR: widening_upper_q (voted value in widening_upper_q, copies widening_upper_q0..2)
-  logic widening_upper_q0, widening_upper_q1, widening_upper_q2;
-  `FF(widening_upper_q0, widening_upper_d, 1'b0)
-  `FF(widening_upper_q1, widening_upper_d, 1'b0)
-  `FF(widening_upper_q2, widening_upper_d, 1'b0)
-  bitwise_TMR_voter_fail #(.DataWidth($bits(widening_upper_q)), .VoterType(1)) i_widening_upper_q_voter (
-    .a_i(widening_upper_q0), .b_i(widening_upper_q1), .c_i(widening_upper_q2), .majority_o(widening_upper_q), .fault_detected_o(ff_tmr_err_0[6]));
+  assign widening_upper_q        = seq_v[i].widening_upper;
+  assign seq_d[i].widening_upper = widening_upper_d;
 
   // Are any results valid?
   logic [N_FU*ELEN-1:0]  result;
@@ -595,8 +595,10 @@ module spatz_scalar_unit
 
   logic [N_FU*ELEN-1:0] ipu_wide_operand1, ipu_wide_operand2, ipu_wide_operand3;
   always_comb begin: gen_ipu_widening
-    automatic logic [N_FU*ELEN/2-1:0] shift_operand1 = !widening_upper_q ? operand1[N_FU*ELEN/2-1:0] : operand1[N_FU*ELEN-1:N_FU*ELEN/2];
-    automatic logic [N_FU*ELEN/2-1:0] shift_operand2 = !widening_upper_q ? operand2[N_FU*ELEN/2-1:0] : operand2[N_FU*ELEN-1:N_FU*ELEN/2];
+    automatic logic [N_FU*ELEN/2-1:0] shift_operand1;
+    automatic logic [N_FU*ELEN/2-1:0] shift_operand2;
+    shift_operand1 = !widening_upper_q ? operand1[N_FU*ELEN/2-1:0] : operand1[N_FU*ELEN-1:N_FU*ELEN/2];
+    shift_operand2 = !widening_upper_q ? operand2[N_FU*ELEN/2-1:0] : operand2[N_FU*ELEN-1:N_FU*ELEN/2];
 
     ipu_wide_operand1 = operand1;
     ipu_wide_operand2 = operand2;
@@ -689,24 +691,12 @@ module spatz_scalar_unit
     logic fpu_vectorial_op;
 
     logic [N_FPU-1:0] fpu_busy_d, fpu_busy_q;
-    // TMR: fpu_busy_q (voted value in fpu_busy_q, copies fpu_busy_q0..2)
-    logic [N_FPU-1:0] fpu_busy_q0, fpu_busy_q1, fpu_busy_q2;
-    `FF(fpu_busy_q0, fpu_busy_d, '0)
-    `FF(fpu_busy_q1, fpu_busy_d, '0)
-    `FF(fpu_busy_q2, fpu_busy_d, '0)
-    bitwise_TMR_voter_fail #(.DataWidth($bits(fpu_busy_q)), .VoterType(1)) i_fpu_busy_q_voter (
-      .a_i(fpu_busy_q0), .b_i(fpu_busy_q1), .c_i(fpu_busy_q2), .majority_o(fpu_busy_q), .fault_detected_o(ff_tmr_err_0[7]));
+    assign fpu_busy_q        = seq_v[i].fpu_busy;
+    assign seq_d[i].fpu_busy = fpu_busy_d;
 
     status_t [N_FPU-1:0] fpu_status_d, fpu_status_q;
-    // TMR: fpu_status_q (voted value in fpu_status_q, copies fpu_status_q0..2)
-    status_t [N_FPU-1:0] fpu_status_q0, fpu_status_q1, fpu_status_q2;
-    `FF(fpu_status_q0, fpu_status_d, '0)
-    `FF(fpu_status_q1, fpu_status_d, '0)
-    `FF(fpu_status_q2, fpu_status_d, '0)
-    logic [$bits(fpu_status_q)-1:0] fpu_status_q_vote;
-    bitwise_TMR_voter_fail #(.DataWidth($bits(fpu_status_q)), .VoterType(1)) i_fpu_status_q_voter (
-      .a_i(fpu_status_q0), .b_i(fpu_status_q1), .c_i(fpu_status_q2), .majority_o(fpu_status_q_vote), .fault_detected_o(ff_tmr_err_0[8]));
-    assign fpu_status_q = (fpu_status_q_vote);
+    assign fpu_status_q        = seq_v[i].fpu_status;
+    assign seq_d[i].fpu_status = fpu_status_d;
 
     always_comb begin: gen_decoder
       fpu_op           = fpnew_pkg::FMADD;
@@ -717,9 +707,9 @@ module spatz_scalar_unit
       fpu_dst_fmt      = fpnew_pkg::FP32;
       fpu_int_fmt      = fpnew_pkg::INT32;
 
-      fpu_status_o = '0;
+      fpu_status_o[i] = '0;
       for (int fpu = 0; fpu < N_FPU; fpu++)
-        fpu_status_o |= fpu_status_q[fpu];
+        fpu_status_o[i] |= fpu_status_q[fpu];
 
       if (FPU) begin
         unique case (spatz_req.vtype.vsew)
@@ -809,8 +799,10 @@ module spatz_scalar_unit
 
     logic [N_FPU*ELEN-1:0] wide_operand1, wide_operand2, wide_operand3;
     always_comb begin: gen_widening
-      automatic logic [N_FPU*ELEN/2-1:0] shift_operand1 = !widening_upper_q ? operand1[N_FPU*ELEN/2-1:0] : operand1[N_FPU*ELEN-1:N_FPU*ELEN/2];
-      automatic logic [N_FPU*ELEN/2-1:0] shift_operand2 = !widening_upper_q ? operand2[N_FPU*ELEN/2-1:0] : operand2[N_FPU*ELEN-1:N_FPU*ELEN/2];
+      automatic logic [N_FPU*ELEN/2-1:0] shift_operand1;
+      automatic logic [N_FPU*ELEN/2-1:0] shift_operand2;
+      shift_operand1 = !widening_upper_q ? operand1[N_FPU*ELEN/2-1:0] : operand1[N_FPU*ELEN-1:N_FPU*ELEN/2];
+      shift_operand2 = !widening_upper_q ? operand2[N_FPU*ELEN/2-1:0] : operand2[N_FPU*ELEN-1:N_FPU*ELEN/2];
 
       wide_operand1 = operand1;
       wide_operand2 = operand2;
@@ -876,108 +868,30 @@ module spatz_scalar_unit
       logic fpu_in_valid_q;
       logic fpu_in_ready_d;
 
-      // TMR: fpu_operand1_q (voted value in fpu_operand1_q, copies fpu_operand1_q0..2)
-      elen_t fpu_operand1_q0, fpu_operand1_q1, fpu_operand1_q2;
-      `FFL(fpu_operand1_q0, fpu_operand1, int_fpu_in_valid && int_fpu_in_ready, '0)
-      `FFL(fpu_operand1_q1, fpu_operand1, int_fpu_in_valid && int_fpu_in_ready, '0)
-      `FFL(fpu_operand1_q2, fpu_operand1, int_fpu_in_valid && int_fpu_in_ready, '0)
-      logic [$bits(fpu_operand1_q)-1:0] fpu_operand1_q_vote;
-      bitwise_TMR_voter_fail #(.DataWidth($bits(fpu_operand1_q)), .VoterType(1)) i_fpu_operand1_q_voter (
-        .a_i(fpu_operand1_q0), .b_i(fpu_operand1_q1), .c_i(fpu_operand1_q2), .majority_o(fpu_operand1_q_vote), .fault_detected_o(ff_tmr_err_1[((0)*(N_FPU)+fpu)*12+0]));
-      assign fpu_operand1_q = elen_t'(fpu_operand1_q_vote);
-      // TMR: fpu_operand2_q (voted value in fpu_operand2_q, copies fpu_operand2_q0..2)
-      elen_t fpu_operand2_q0, fpu_operand2_q1, fpu_operand2_q2;
-      `FFL(fpu_operand2_q0, fpu_operand2, int_fpu_in_valid && int_fpu_in_ready, '0)
-      `FFL(fpu_operand2_q1, fpu_operand2, int_fpu_in_valid && int_fpu_in_ready, '0)
-      `FFL(fpu_operand2_q2, fpu_operand2, int_fpu_in_valid && int_fpu_in_ready, '0)
-      logic [$bits(fpu_operand2_q)-1:0] fpu_operand2_q_vote;
-      bitwise_TMR_voter_fail #(.DataWidth($bits(fpu_operand2_q)), .VoterType(1)) i_fpu_operand2_q_voter (
-        .a_i(fpu_operand2_q0), .b_i(fpu_operand2_q1), .c_i(fpu_operand2_q2), .majority_o(fpu_operand2_q_vote), .fault_detected_o(ff_tmr_err_1[((0)*(N_FPU)+fpu)*12+1]));
-      assign fpu_operand2_q = elen_t'(fpu_operand2_q_vote);
-      // TMR: fpu_operand3_q (voted value in fpu_operand3_q, copies fpu_operand3_q0..2)
-      elen_t fpu_operand3_q0, fpu_operand3_q1, fpu_operand3_q2;
-      `FFL(fpu_operand3_q0, fpu_operand3, int_fpu_in_valid && int_fpu_in_ready, '0)
-      `FFL(fpu_operand3_q1, fpu_operand3, int_fpu_in_valid && int_fpu_in_ready, '0)
-      `FFL(fpu_operand3_q2, fpu_operand3, int_fpu_in_valid && int_fpu_in_ready, '0)
-      logic [$bits(fpu_operand3_q)-1:0] fpu_operand3_q_vote;
-      bitwise_TMR_voter_fail #(.DataWidth($bits(fpu_operand3_q)), .VoterType(1)) i_fpu_operand3_q_voter (
-        .a_i(fpu_operand3_q0), .b_i(fpu_operand3_q1), .c_i(fpu_operand3_q2), .majority_o(fpu_operand3_q_vote), .fault_detected_o(ff_tmr_err_1[((0)*(N_FPU)+fpu)*12+2]));
-      assign fpu_operand3_q = elen_t'(fpu_operand3_q_vote);
-      // TMR: fpu_op_q (voted value in fpu_op_q, copies fpu_op_q0..2)
-      operation_e fpu_op_q0, fpu_op_q1, fpu_op_q2;
-      `FFL(fpu_op_q0, fpu_op, int_fpu_in_valid && int_fpu_in_ready, fpnew_pkg::FMADD)
-      `FFL(fpu_op_q1, fpu_op, int_fpu_in_valid && int_fpu_in_ready, fpnew_pkg::FMADD)
-      `FFL(fpu_op_q2, fpu_op, int_fpu_in_valid && int_fpu_in_ready, fpnew_pkg::FMADD)
-      logic [$bits(fpu_op_q)-1:0] fpu_op_q_vote;
-      bitwise_TMR_voter_fail #(.DataWidth($bits(fpu_op_q)), .VoterType(1)) i_fpu_op_q_voter (
-        .a_i(fpu_op_q0), .b_i(fpu_op_q1), .c_i(fpu_op_q2), .majority_o(fpu_op_q_vote), .fault_detected_o(ff_tmr_err_1[((0)*(N_FPU)+fpu)*12+3]));
-      assign fpu_op_q = operation_e'(fpu_op_q_vote);
-      // TMR: fpu_src_fmt_q (voted value in fpu_src_fmt_q, copies fpu_src_fmt_q0..2)
-      fp_format_e fpu_src_fmt_q0, fpu_src_fmt_q1, fpu_src_fmt_q2;
-      `FFL(fpu_src_fmt_q0, fpu_src_fmt, int_fpu_in_valid && int_fpu_in_ready, fpnew_pkg::FP32)
-      `FFL(fpu_src_fmt_q1, fpu_src_fmt, int_fpu_in_valid && int_fpu_in_ready, fpnew_pkg::FP32)
-      `FFL(fpu_src_fmt_q2, fpu_src_fmt, int_fpu_in_valid && int_fpu_in_ready, fpnew_pkg::FP32)
-      logic [$bits(fpu_src_fmt_q)-1:0] fpu_src_fmt_q_vote;
-      bitwise_TMR_voter_fail #(.DataWidth($bits(fpu_src_fmt_q)), .VoterType(1)) i_fpu_src_fmt_q_voter (
-        .a_i(fpu_src_fmt_q0), .b_i(fpu_src_fmt_q1), .c_i(fpu_src_fmt_q2), .majority_o(fpu_src_fmt_q_vote), .fault_detected_o(ff_tmr_err_1[((0)*(N_FPU)+fpu)*12+4]));
-      assign fpu_src_fmt_q = fp_format_e'(fpu_src_fmt_q_vote);
-      // TMR: fpu_dst_fmt_q (voted value in fpu_dst_fmt_q, copies fpu_dst_fmt_q0..2)
-      fp_format_e fpu_dst_fmt_q0, fpu_dst_fmt_q1, fpu_dst_fmt_q2;
-      `FFL(fpu_dst_fmt_q0, fpu_dst_fmt, int_fpu_in_valid && int_fpu_in_ready, fpnew_pkg::FP32)
-      `FFL(fpu_dst_fmt_q1, fpu_dst_fmt, int_fpu_in_valid && int_fpu_in_ready, fpnew_pkg::FP32)
-      `FFL(fpu_dst_fmt_q2, fpu_dst_fmt, int_fpu_in_valid && int_fpu_in_ready, fpnew_pkg::FP32)
-      logic [$bits(fpu_dst_fmt_q)-1:0] fpu_dst_fmt_q_vote;
-      bitwise_TMR_voter_fail #(.DataWidth($bits(fpu_dst_fmt_q)), .VoterType(1)) i_fpu_dst_fmt_q_voter (
-        .a_i(fpu_dst_fmt_q0), .b_i(fpu_dst_fmt_q1), .c_i(fpu_dst_fmt_q2), .majority_o(fpu_dst_fmt_q_vote), .fault_detected_o(ff_tmr_err_1[((0)*(N_FPU)+fpu)*12+5]));
-      assign fpu_dst_fmt_q = fp_format_e'(fpu_dst_fmt_q_vote);
-      // TMR: fpu_int_fmt_q (voted value in fpu_int_fmt_q, copies fpu_int_fmt_q0..2)
-      int_format_e fpu_int_fmt_q0, fpu_int_fmt_q1, fpu_int_fmt_q2;
-      `FFL(fpu_int_fmt_q0, fpu_int_fmt, int_fpu_in_valid && int_fpu_in_ready, fpnew_pkg::INT8)
-      `FFL(fpu_int_fmt_q1, fpu_int_fmt, int_fpu_in_valid && int_fpu_in_ready, fpnew_pkg::INT8)
-      `FFL(fpu_int_fmt_q2, fpu_int_fmt, int_fpu_in_valid && int_fpu_in_ready, fpnew_pkg::INT8)
-      logic [$bits(fpu_int_fmt_q)-1:0] fpu_int_fmt_q_vote;
-      bitwise_TMR_voter_fail #(.DataWidth($bits(fpu_int_fmt_q)), .VoterType(1)) i_fpu_int_fmt_q_voter (
-        .a_i(fpu_int_fmt_q0), .b_i(fpu_int_fmt_q1), .c_i(fpu_int_fmt_q2), .majority_o(fpu_int_fmt_q_vote), .fault_detected_o(ff_tmr_err_1[((0)*(N_FPU)+fpu)*12+6]));
-      assign fpu_int_fmt_q = int_format_e'(fpu_int_fmt_q_vote);
-      // TMR: fpu_op_mode_q (voted value in fpu_op_mode_q, copies fpu_op_mode_q0..2)
-      logic fpu_op_mode_q0, fpu_op_mode_q1, fpu_op_mode_q2;
-      `FFL(fpu_op_mode_q0, fpu_op_mode, int_fpu_in_valid && int_fpu_in_ready, 1'b0)
-      `FFL(fpu_op_mode_q1, fpu_op_mode, int_fpu_in_valid && int_fpu_in_ready, 1'b0)
-      `FFL(fpu_op_mode_q2, fpu_op_mode, int_fpu_in_valid && int_fpu_in_ready, 1'b0)
-      bitwise_TMR_voter_fail #(.DataWidth($bits(fpu_op_mode_q)), .VoterType(1)) i_fpu_op_mode_q_voter (
-        .a_i(fpu_op_mode_q0), .b_i(fpu_op_mode_q1), .c_i(fpu_op_mode_q2), .majority_o(fpu_op_mode_q), .fault_detected_o(ff_tmr_err_1[((0)*(N_FPU)+fpu)*12+7]));
-      // TMR: fpu_vectorial_op_q (voted value in fpu_vectorial_op_q, copies fpu_vectorial_op_q0..2)
-      logic fpu_vectorial_op_q0, fpu_vectorial_op_q1, fpu_vectorial_op_q2;
-      `FFL(fpu_vectorial_op_q0, fpu_vectorial_op, int_fpu_in_valid && int_fpu_in_ready, 1'b0)
-      `FFL(fpu_vectorial_op_q1, fpu_vectorial_op, int_fpu_in_valid && int_fpu_in_ready, 1'b0)
-      `FFL(fpu_vectorial_op_q2, fpu_vectorial_op, int_fpu_in_valid && int_fpu_in_ready, 1'b0)
-      bitwise_TMR_voter_fail #(.DataWidth($bits(fpu_vectorial_op_q)), .VoterType(1)) i_fpu_vectorial_op_q_voter (
-        .a_i(fpu_vectorial_op_q0), .b_i(fpu_vectorial_op_q1), .c_i(fpu_vectorial_op_q2), .majority_o(fpu_vectorial_op_q), .fault_detected_o(ff_tmr_err_1[((0)*(N_FPU)+fpu)*12+8]));
-      // TMR: rm_q (voted value in rm_q, copies rm_q0..2)
-      roundmode_e rm_q0, rm_q1, rm_q2;
-      `FFL(rm_q0, spatz_req.rm, int_fpu_in_valid && int_fpu_in_ready, fpnew_pkg::RNE)
-      `FFL(rm_q1, spatz_req.rm, int_fpu_in_valid && int_fpu_in_ready, fpnew_pkg::RNE)
-      `FFL(rm_q2, spatz_req.rm, int_fpu_in_valid && int_fpu_in_ready, fpnew_pkg::RNE)
-      logic [$bits(rm_q)-1:0] rm_q_vote;
-      bitwise_TMR_voter_fail #(.DataWidth($bits(rm_q)), .VoterType(1)) i_rm_q_voter (
-        .a_i(rm_q0), .b_i(rm_q1), .c_i(rm_q2), .majority_o(rm_q_vote), .fault_detected_o(ff_tmr_err_1[((0)*(N_FPU)+fpu)*12+9]));
-      assign rm_q = roundmode_e'(rm_q_vote);
-      // TMR: input_tag_q (voted value in input_tag_q, copies input_tag_q0..2)
-      vfu_tag_t input_tag_q0, input_tag_q1, input_tag_q2;
-      `FFL(input_tag_q0, input_tag, int_fpu_in_valid && int_fpu_in_ready, '{vsew: EW_8, default: '0})
-      `FFL(input_tag_q1, input_tag, int_fpu_in_valid && int_fpu_in_ready, '{vsew: EW_8, default: '0})
-      `FFL(input_tag_q2, input_tag, int_fpu_in_valid && int_fpu_in_ready, '{vsew: EW_8, default: '0})
-      logic [$bits(input_tag_q)-1:0] input_tag_q_vote;
-      bitwise_TMR_voter_fail #(.DataWidth($bits(input_tag_q)), .VoterType(1)) i_input_tag_q_voter (
-        .a_i(input_tag_q0), .b_i(input_tag_q1), .c_i(input_tag_q2), .majority_o(input_tag_q_vote), .fault_detected_o(ff_tmr_err_1[((0)*(N_FPU)+fpu)*12+10]));
-      assign input_tag_q = vfu_tag_t'(input_tag_q_vote);
-      // TMR: fpu_in_valid_q (voted value in fpu_in_valid_q, copies fpu_in_valid_q0..2)
-      logic fpu_in_valid_q0, fpu_in_valid_q1, fpu_in_valid_q2;
-      `FFL(fpu_in_valid_q0, int_fpu_in_valid, int_fpu_in_ready, 1'b0)
-      `FFL(fpu_in_valid_q1, int_fpu_in_valid, int_fpu_in_ready, 1'b0)
-      `FFL(fpu_in_valid_q2, int_fpu_in_valid, int_fpu_in_ready, 1'b0)
-      bitwise_TMR_voter_fail #(.DataWidth($bits(fpu_in_valid_q)), .VoterType(1)) i_fpu_in_valid_q_voter (
-        .a_i(fpu_in_valid_q0), .b_i(fpu_in_valid_q1), .c_i(fpu_in_valid_q2), .majority_o(fpu_in_valid_q), .fault_detected_o(ff_tmr_err_1[((0)*(N_FPU)+fpu)*12+11]));
+      assign fpu_operand1_q                  = seq_v[i].fpu_pipe[fpu].operand1;
+      assign seq_d[i].fpu_pipe[fpu].operand1 = (int_fpu_in_valid && int_fpu_in_ready) ? fpu_operand1 : fpu_operand1_q;
+      assign fpu_operand2_q                  = seq_v[i].fpu_pipe[fpu].operand2;
+      assign seq_d[i].fpu_pipe[fpu].operand2 = (int_fpu_in_valid && int_fpu_in_ready) ? fpu_operand2 : fpu_operand2_q;
+      assign fpu_operand3_q                  = seq_v[i].fpu_pipe[fpu].operand3;
+      assign seq_d[i].fpu_pipe[fpu].operand3 = (int_fpu_in_valid && int_fpu_in_ready) ? fpu_operand3 : fpu_operand3_q;
+      assign fpu_op_q                  = seq_v[i].fpu_pipe[fpu].op;
+      assign seq_d[i].fpu_pipe[fpu].op = (int_fpu_in_valid && int_fpu_in_ready) ? fpu_op : fpu_op_q;
+      assign fpu_src_fmt_q                  = seq_v[i].fpu_pipe[fpu].src_fmt;
+      assign seq_d[i].fpu_pipe[fpu].src_fmt = (int_fpu_in_valid && int_fpu_in_ready) ? fpu_src_fmt : fpu_src_fmt_q;
+      assign fpu_dst_fmt_q                  = seq_v[i].fpu_pipe[fpu].dst_fmt;
+      assign seq_d[i].fpu_pipe[fpu].dst_fmt = (int_fpu_in_valid && int_fpu_in_ready) ? fpu_dst_fmt : fpu_dst_fmt_q;
+      assign fpu_int_fmt_q                  = seq_v[i].fpu_pipe[fpu].int_fmt;
+      assign seq_d[i].fpu_pipe[fpu].int_fmt = (int_fpu_in_valid && int_fpu_in_ready) ? fpu_int_fmt : fpu_int_fmt_q;
+      assign fpu_op_mode_q                  = seq_v[i].fpu_pipe[fpu].op_mode;
+      assign seq_d[i].fpu_pipe[fpu].op_mode = (int_fpu_in_valid && int_fpu_in_ready) ? fpu_op_mode : fpu_op_mode_q;
+      assign fpu_vectorial_op_q                  = seq_v[i].fpu_pipe[fpu].vectorial_op;
+      assign seq_d[i].fpu_pipe[fpu].vectorial_op = (int_fpu_in_valid && int_fpu_in_ready) ? fpu_vectorial_op : fpu_vectorial_op_q;
+      assign rm_q                      = seq_v[i].fpu_pipe[fpu].rm;
+      assign seq_d[i].fpu_pipe[fpu].rm = (int_fpu_in_valid && int_fpu_in_ready) ? spatz_req.rm : rm_q;
+      assign input_tag_q                      = seq_v[i].fpu_pipe[fpu].input_tag;
+      assign seq_d[i].fpu_pipe[fpu].input_tag = (int_fpu_in_valid && int_fpu_in_ready) ? input_tag : input_tag_q;
+      assign fpu_in_valid_q                  = seq_v[i].fpu_pipe[fpu].in_valid;
+      assign seq_d[i].fpu_pipe[fpu].in_valid = (int_fpu_in_ready) ? int_fpu_in_valid : fpu_in_valid_q;
       assign int_fpu_in_ready = !fpu_in_valid_q || fpu_in_valid_q && fpu_in_ready_d;
 
       fpnew_top #(
@@ -1021,11 +935,28 @@ module spatz_scalar_unit
     assign fpu_result       = '0;
     assign fpu_result_valid = '0;
     assign fpu_result_tag   = '0;
-    assign fpu_status_o     = '0;
+    assign fpu_status_o[i]     = '0;
+    assign seq_d[i].fpu_busy   = '0;
+    assign seq_d[i].fpu_status = '0;
+    assign seq_d[i].fpu_pipe   = '0;
   end: gen_no_fpu
 
+  `FF(seq_q[i], seq_d[i], SeqRst)
 
-  assign scalar_correctable_fault_o   = vfu_scalar_response_err[0] | spatz_rsp_register_err[0] | operation_queue_err[0] | ff_tmr_fault_any;
-  assign scalar_uncorrectable_fault_o = vfu_scalar_response_err[1] | spatz_rsp_register_err[1] | operation_queue_err[1];
+  bitwise_TMR_voter_fail #(
+    .DataWidth($bits(seq_t)),
+    .VoterType(1           )
+  ) i_seq_voter (
+    .a_i             (seq_q[0]  ),
+    .b_i             (seq_q[1]  ),
+    .c_i             (seq_q[2]  ),
+    .majority_o      (seq_v[i]  ),
+    .fault_detected_o(seq_err[i])
+  );
+
+  end : gen_tmr
+
+  assign scalar_correctable_fault_o   = |seq_err;
+  assign scalar_uncorrectable_fault_o = 1'b0;
 
 endmodule : spatz_scalar_unit
