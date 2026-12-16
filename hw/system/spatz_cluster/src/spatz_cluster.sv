@@ -35,6 +35,12 @@ module spatz_cluster
     parameter int                     unsigned               AxiIdWidthOut                      = 2,
     /// AXI: user width.
     parameter int                     unsigned               AxiUserWidth                       = 1,
+    /// relaxi in port (axi_in): id width before the serializer to AxiIdWidthIn.
+    parameter int                     unsigned               RelAxiIdWidthIn                    = 7,
+    /// relaxi in port: outstanding transactions, also per id after the serializer.
+    parameter int                     unsigned               RelAxiMaxTrans                     = 4,
+    /// relaxi out port (axi_out): id width after prepending zeros to AxiIdWidthOut.
+    parameter int                     unsigned               RelAxiIdWidthOut                   = 5,
     /// Width of narrow AXI port
     parameter int                     unsigned               NarrowAXIDataWidth                 = 64,
     /// Width of ECC-protected TCDM data word (unprotected width + parity bits).
@@ -521,41 +527,52 @@ module spatz_cluster
   // -------------
   // DMA Subsystem
   // -------------
-  // Optionally decouple the external wide AXI master port.
-  axi_cut #(
-    .Bypass     (!RegisterExt         ),
-    .aw_chan_t  (axi_slv_dma_aw_chan_t),
-    .w_chan_t   (axi_slv_dma_w_chan_t ),
-    .b_chan_t   (axi_slv_dma_b_chan_t ),
-    .ar_chan_t  (axi_slv_dma_ar_chan_t),
-    .r_chan_t   (axi_slv_dma_r_chan_t ),
-    .axi_req_t  (axi_slv_dma_req_t    ),
-    .axi_resp_t (axi_slv_dma_resp_t   )
-  ) i_cut_ext_wide_out (
-    .clk_i      (clk_i                      ),
-    .rst_ni     (rst_ni                     ),
-    .slv_req_i  (wide_axi_slv_req[SoCDMAOut]),
-    .slv_resp_o (wide_axi_slv_rsp[SoCDMAOut]),
-    .mst_req_o  (axi_out_req_o              ),
-    .mst_resp_i (axi_out_resp_i             )
-  );
+  // The external ports are relaxi (rel_dora_interco): rel_spatz_cluster_axi takes the narrow input
+  // to the SoCDMAIn port of the narrow crossbar and the SoCDMAOut port of the wide crossbar to the
+  // output. It replaces the external axi_cut, which never registered in dora.
+  if (RegisterExt) begin : gen_check_register_ext
+    $error("RegisterExt is not supported with the relaxi ports");
+  end
 
-  axi_cut #(
-    .Bypass     (!RegisterExt     ),
-    .aw_chan_t  (axi_mst_aw_chan_t),
-    .w_chan_t   (axi_mst_w_chan_t ),
-    .b_chan_t   (axi_mst_b_chan_t ),
-    .ar_chan_t  (axi_mst_ar_chan_t),
-    .r_chan_t   (axi_mst_r_chan_t ),
-    .axi_req_t  (axi_mst_req_t    ),
-    .axi_resp_t (axi_mst_resp_t   )
-  ) i_cut_ext_narrow_in (
-    .clk_i      (clk_i                       ),
-    .rst_ni     (rst_ni                      ),
-    .slv_req_i  (axi_in_req_i                ),
-    .slv_resp_o (axi_in_resp_o               ),
-    .mst_req_o  (narrow_axi_mst_req[SoCDMAIn]),
-    .mst_resp_i (narrow_axi_mst_rsp[SoCDMAIn])
+  rel_spatz_cluster_axi #(
+    .AddrWidth        (AxiAddrWidth         ),
+    .UserWidth        (AxiUserWidth         ),
+    .NarrowDataWidth  (NarrowDataWidth      ),
+    .WideDataWidth    (AxiDataWidth         ),
+    .ExtIdWidthIn     (RelAxiIdWidthIn      ),
+    .ExtMaxTrans      (RelAxiMaxTrans       ),
+    .IdWidthIn        (NarrowIdWidthIn      ),
+    .IdWidthOut       (WideIdWidthOut       ),
+    .ExtIdWidthOut    (RelAxiIdWidthOut     ),
+    .in_aw_chan_t     (axi_mst_aw_chan_t    ),
+    .in_w_chan_t      (axi_mst_w_chan_t     ),
+    .in_b_chan_t      (axi_mst_b_chan_t     ),
+    .in_ar_chan_t     (axi_mst_ar_chan_t    ),
+    .in_r_chan_t      (axi_mst_r_chan_t     ),
+    .in_req_t         (axi_mst_req_t        ),
+    .in_rsp_t         (axi_mst_resp_t       ),
+    .out_aw_chan_t    (axi_slv_dma_aw_chan_t),
+    .out_w_chan_t     (axi_slv_dma_w_chan_t ),
+    .out_b_chan_t     (axi_slv_dma_b_chan_t ),
+    .out_ar_chan_t    (axi_slv_dma_ar_chan_t),
+    .out_r_chan_t     (axi_slv_dma_r_chan_t ),
+    .out_req_t        (axi_slv_dma_req_t    ),
+    .out_rsp_t        (axi_slv_dma_resp_t   ),
+    .rel_ext_in_req_t (axi_in_req_t         ),
+    .rel_ext_in_rsp_t (axi_in_resp_t        ),
+    .rel_ext_out_req_t(axi_out_req_t        ),
+    .rel_ext_out_rsp_t(axi_out_resp_t       )
+  ) i_rel_axi (
+    .clk_i         (clk_i                       ),
+    .rst_ni        (rst_ni                      ),
+    .rel_in_req_i  (axi_in_req_i                ),
+    .rel_in_rsp_o  (axi_in_resp_o               ),
+    .in_req_o      (narrow_axi_mst_req[SoCDMAIn]),
+    .in_rsp_i      (narrow_axi_mst_rsp[SoCDMAIn]),
+    .out_req_i     (wide_axi_slv_req[SoCDMAOut] ),
+    .out_rsp_o     (wide_axi_slv_rsp[SoCDMAOut] ),
+    .rel_out_req_o (axi_out_req_o               ),
+    .rel_out_rsp_i (axi_out_resp_i              )
   );
 
   logic       [DmaXbarCfg.NoSlvPorts-1:0][$clog2(DmaXbarCfg.NoMstPorts)-1:0] dma_xbar_default_port;

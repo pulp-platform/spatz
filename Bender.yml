@@ -20,6 +20,7 @@ dependencies:
   riscv-dbg:          { git: "https://github.com/pulp-platform/riscv-dbg.git",           version: 0.10.0         }
   tech_cells_generic: { git: "https://github.com/pulp-platform/tech_cells_generic.git",  version: 0.2.13         }
   redundancy_cells  : { git: "https://github.com/pulp-platform/redundancy_cells.git",    rev:     dora           }
+  rel_dora_interco  : { git: "https://iis-git.ee.ethz.ch/dora/rel_dora_interco.git",     rev:     relato         }
   obi:                { git: "https://github.com/pulp-platform/obi.git",                 rev:     dcamma/obi     }
   axi_obi:            { git: "https://github.com/pulp-platform/axi_obi.git",             rev:     205c9bb3       }
   reri:               { git: "https://iis-git.ee.ethz.ch/space-pulp/reri.git",           rev:     dcamma/dora    }
@@ -229,6 +230,7 @@ sources:
       - hw/system/spatz_cluster/src/spatz_barrier.sv
       - hw/system/spatz_cluster/src/spatz_cluster_peripheral/spatz_cluster_peripheral_reg_top.sv
       # Level 2
+      - hw/system/spatz_cluster/src/rel_spatz_cluster_axi.sv
       - hw/system/spatz_cluster/src/spatz_cluster_peripheral/spatz_cluster_peripheral.sv
       # Level 3
       - hw/system/spatz_cluster/src/spatz_cluster.sv
