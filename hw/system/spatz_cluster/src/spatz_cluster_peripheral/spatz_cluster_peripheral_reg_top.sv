@@ -22,6 +22,8 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // Config
+  // Any TMR replica mismatch in the register storage
+  output logic tmr_fault_o,
   input devmode_i // If 1, explicit error return for unmapped register access
 );
 
@@ -295,19 +297,24 @@ module spatz_cluster_peripheral_reg_top #(
   logic [31:0] tcdm_scrub_interval_wd;
   logic tcdm_scrub_interval_we;
 
+  // TMR: post-processed by tmr_regtop.py
+  logic [69:0] subreg_tmr_fault;
+  assign tmr_fault_o = |subreg_tmr_fault;
+
   // Register instances
 
   // Subregister 0 of Multireg perf_counter_enable
   // R[perf_counter_enable_0]: V(False)
 
   // F[cycle_0]: 0:0
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h1)
   ) u_perf_counter_enable_0_cycle_0 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[0]),
 
     // from register interface
     .we     (perf_counter_enable_0_cycle_0_we),
@@ -327,13 +334,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[tcdm_accessed_0]: 1:1
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_0_tcdm_accessed_0 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[1]),
 
     // from register interface
     .we     (perf_counter_enable_0_tcdm_accessed_0_we),
@@ -353,13 +361,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[tcdm_congested_0]: 2:2
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_0_tcdm_congested_0 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[2]),
 
     // from register interface
     .we     (perf_counter_enable_0_tcdm_congested_0_we),
@@ -379,13 +388,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[issue_fpu_0]: 3:3
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_0_issue_fpu_0 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[3]),
 
     // from register interface
     .we     (perf_counter_enable_0_issue_fpu_0_we),
@@ -405,13 +415,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[issue_fpu_seq_0]: 4:4
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_0_issue_fpu_seq_0 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[4]),
 
     // from register interface
     .we     (perf_counter_enable_0_issue_fpu_seq_0_we),
@@ -431,13 +442,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[issue_core_to_fpu_0]: 5:5
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_0_issue_core_to_fpu_0 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[5]),
 
     // from register interface
     .we     (perf_counter_enable_0_issue_core_to_fpu_0_we),
@@ -457,13 +469,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[retired_instr_0]: 6:6
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_0_retired_instr_0 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[6]),
 
     // from register interface
     .we     (perf_counter_enable_0_retired_instr_0_we),
@@ -483,13 +496,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[retired_load_0]: 7:7
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_0_retired_load_0 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[7]),
 
     // from register interface
     .we     (perf_counter_enable_0_retired_load_0_we),
@@ -509,13 +523,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[retired_i_0]: 8:8
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_0_retired_i_0 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[8]),
 
     // from register interface
     .we     (perf_counter_enable_0_retired_i_0_we),
@@ -535,13 +550,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[retired_acc_0]: 9:9
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_0_retired_acc_0 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[9]),
 
     // from register interface
     .we     (perf_counter_enable_0_retired_acc_0_we),
@@ -561,13 +577,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[dma_aw_stall_0]: 10:10
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_0_dma_aw_stall_0 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[10]),
 
     // from register interface
     .we     (perf_counter_enable_0_dma_aw_stall_0_we),
@@ -587,13 +604,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[dma_ar_stall_0]: 11:11
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_0_dma_ar_stall_0 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[11]),
 
     // from register interface
     .we     (perf_counter_enable_0_dma_ar_stall_0_we),
@@ -613,13 +631,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[dma_r_stall_0]: 12:12
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_0_dma_r_stall_0 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[12]),
 
     // from register interface
     .we     (perf_counter_enable_0_dma_r_stall_0_we),
@@ -639,13 +658,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[dma_w_stall_0]: 13:13
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_0_dma_w_stall_0 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[13]),
 
     // from register interface
     .we     (perf_counter_enable_0_dma_w_stall_0_we),
@@ -665,13 +685,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[dma_buf_w_stall_0]: 14:14
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_0_dma_buf_w_stall_0 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[14]),
 
     // from register interface
     .we     (perf_counter_enable_0_dma_buf_w_stall_0_we),
@@ -691,13 +712,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[dma_buf_r_stall_0]: 15:15
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_0_dma_buf_r_stall_0 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[15]),
 
     // from register interface
     .we     (perf_counter_enable_0_dma_buf_r_stall_0_we),
@@ -717,13 +739,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[dma_aw_done_0]: 16:16
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_0_dma_aw_done_0 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[16]),
 
     // from register interface
     .we     (perf_counter_enable_0_dma_aw_done_0_we),
@@ -743,13 +766,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[dma_aw_bw_0]: 17:17
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_0_dma_aw_bw_0 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[17]),
 
     // from register interface
     .we     (perf_counter_enable_0_dma_aw_bw_0_we),
@@ -769,13 +793,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[dma_ar_done_0]: 18:18
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_0_dma_ar_done_0 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[18]),
 
     // from register interface
     .we     (perf_counter_enable_0_dma_ar_done_0_we),
@@ -795,13 +820,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[dma_ar_bw_0]: 19:19
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_0_dma_ar_bw_0 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[19]),
 
     // from register interface
     .we     (perf_counter_enable_0_dma_ar_bw_0_we),
@@ -821,13 +847,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[dma_r_done_0]: 20:20
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_0_dma_r_done_0 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[20]),
 
     // from register interface
     .we     (perf_counter_enable_0_dma_r_done_0_we),
@@ -847,13 +874,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[dma_r_bw_0]: 21:21
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_0_dma_r_bw_0 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[21]),
 
     // from register interface
     .we     (perf_counter_enable_0_dma_r_bw_0_we),
@@ -873,13 +901,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[dma_w_done_0]: 22:22
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_0_dma_w_done_0 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[22]),
 
     // from register interface
     .we     (perf_counter_enable_0_dma_w_done_0_we),
@@ -899,13 +928,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[dma_w_bw_0]: 23:23
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_0_dma_w_bw_0 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[23]),
 
     // from register interface
     .we     (perf_counter_enable_0_dma_w_bw_0_we),
@@ -925,13 +955,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[dma_b_done_0]: 24:24
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_0_dma_b_done_0 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[24]),
 
     // from register interface
     .we     (perf_counter_enable_0_dma_b_done_0_we),
@@ -951,13 +982,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[dma_busy_0]: 25:25
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_0_dma_busy_0 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[25]),
 
     // from register interface
     .we     (perf_counter_enable_0_dma_busy_0_we),
@@ -977,13 +1009,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[icache_miss_0]: 26:26
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_0_icache_miss_0 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[26]),
 
     // from register interface
     .we     (perf_counter_enable_0_icache_miss_0_we),
@@ -1003,13 +1036,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[icache_hit_0]: 27:27
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_0_icache_hit_0 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[27]),
 
     // from register interface
     .we     (perf_counter_enable_0_icache_hit_0_we),
@@ -1029,13 +1063,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[icache_prefetch_0]: 28:28
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_0_icache_prefetch_0 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[28]),
 
     // from register interface
     .we     (perf_counter_enable_0_icache_prefetch_0_we),
@@ -1055,13 +1090,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[icache_double_hit_0]: 29:29
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_0_icache_double_hit_0 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[29]),
 
     // from register interface
     .we     (perf_counter_enable_0_icache_double_hit_0_we),
@@ -1081,13 +1117,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[icache_stall_0]: 30:30
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_0_icache_stall_0 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[30]),
 
     // from register interface
     .we     (perf_counter_enable_0_icache_stall_0_we),
@@ -1110,13 +1147,14 @@ module spatz_cluster_peripheral_reg_top #(
   // R[perf_counter_enable_1]: V(False)
 
   // F[cycle_1]: 0:0
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h1)
   ) u_perf_counter_enable_1_cycle_1 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[31]),
 
     // from register interface
     .we     (perf_counter_enable_1_cycle_1_we),
@@ -1136,13 +1174,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[tcdm_accessed_1]: 1:1
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_1_tcdm_accessed_1 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[32]),
 
     // from register interface
     .we     (perf_counter_enable_1_tcdm_accessed_1_we),
@@ -1162,13 +1201,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[tcdm_congested_1]: 2:2
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_1_tcdm_congested_1 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[33]),
 
     // from register interface
     .we     (perf_counter_enable_1_tcdm_congested_1_we),
@@ -1188,13 +1228,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[issue_fpu_1]: 3:3
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_1_issue_fpu_1 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[34]),
 
     // from register interface
     .we     (perf_counter_enable_1_issue_fpu_1_we),
@@ -1214,13 +1255,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[issue_fpu_seq_1]: 4:4
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_1_issue_fpu_seq_1 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[35]),
 
     // from register interface
     .we     (perf_counter_enable_1_issue_fpu_seq_1_we),
@@ -1240,13 +1282,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[issue_core_to_fpu_1]: 5:5
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_1_issue_core_to_fpu_1 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[36]),
 
     // from register interface
     .we     (perf_counter_enable_1_issue_core_to_fpu_1_we),
@@ -1266,13 +1309,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[retired_instr_1]: 6:6
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_1_retired_instr_1 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[37]),
 
     // from register interface
     .we     (perf_counter_enable_1_retired_instr_1_we),
@@ -1292,13 +1336,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[retired_load_1]: 7:7
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_1_retired_load_1 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[38]),
 
     // from register interface
     .we     (perf_counter_enable_1_retired_load_1_we),
@@ -1318,13 +1363,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[retired_i_1]: 8:8
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_1_retired_i_1 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[39]),
 
     // from register interface
     .we     (perf_counter_enable_1_retired_i_1_we),
@@ -1344,13 +1390,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[retired_acc_1]: 9:9
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_1_retired_acc_1 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[40]),
 
     // from register interface
     .we     (perf_counter_enable_1_retired_acc_1_we),
@@ -1370,13 +1417,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[dma_aw_stall_1]: 10:10
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_1_dma_aw_stall_1 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[41]),
 
     // from register interface
     .we     (perf_counter_enable_1_dma_aw_stall_1_we),
@@ -1396,13 +1444,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[dma_ar_stall_1]: 11:11
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_1_dma_ar_stall_1 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[42]),
 
     // from register interface
     .we     (perf_counter_enable_1_dma_ar_stall_1_we),
@@ -1422,13 +1471,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[dma_r_stall_1]: 12:12
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_1_dma_r_stall_1 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[43]),
 
     // from register interface
     .we     (perf_counter_enable_1_dma_r_stall_1_we),
@@ -1448,13 +1498,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[dma_w_stall_1]: 13:13
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_1_dma_w_stall_1 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[44]),
 
     // from register interface
     .we     (perf_counter_enable_1_dma_w_stall_1_we),
@@ -1474,13 +1525,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[dma_buf_w_stall_1]: 14:14
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_1_dma_buf_w_stall_1 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[45]),
 
     // from register interface
     .we     (perf_counter_enable_1_dma_buf_w_stall_1_we),
@@ -1500,13 +1552,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[dma_buf_r_stall_1]: 15:15
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_1_dma_buf_r_stall_1 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[46]),
 
     // from register interface
     .we     (perf_counter_enable_1_dma_buf_r_stall_1_we),
@@ -1526,13 +1579,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[dma_aw_done_1]: 16:16
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_1_dma_aw_done_1 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[47]),
 
     // from register interface
     .we     (perf_counter_enable_1_dma_aw_done_1_we),
@@ -1552,13 +1606,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[dma_aw_bw_1]: 17:17
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_1_dma_aw_bw_1 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[48]),
 
     // from register interface
     .we     (perf_counter_enable_1_dma_aw_bw_1_we),
@@ -1578,13 +1633,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[dma_ar_done_1]: 18:18
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_1_dma_ar_done_1 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[49]),
 
     // from register interface
     .we     (perf_counter_enable_1_dma_ar_done_1_we),
@@ -1604,13 +1660,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[dma_ar_bw_1]: 19:19
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_1_dma_ar_bw_1 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[50]),
 
     // from register interface
     .we     (perf_counter_enable_1_dma_ar_bw_1_we),
@@ -1630,13 +1687,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[dma_r_done_1]: 20:20
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_1_dma_r_done_1 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[51]),
 
     // from register interface
     .we     (perf_counter_enable_1_dma_r_done_1_we),
@@ -1656,13 +1714,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[dma_r_bw_1]: 21:21
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_1_dma_r_bw_1 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[52]),
 
     // from register interface
     .we     (perf_counter_enable_1_dma_r_bw_1_we),
@@ -1682,13 +1741,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[dma_w_done_1]: 22:22
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_1_dma_w_done_1 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[53]),
 
     // from register interface
     .we     (perf_counter_enable_1_dma_w_done_1_we),
@@ -1708,13 +1768,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[dma_w_bw_1]: 23:23
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_1_dma_w_bw_1 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[54]),
 
     // from register interface
     .we     (perf_counter_enable_1_dma_w_bw_1_we),
@@ -1734,13 +1795,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[dma_b_done_1]: 24:24
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_1_dma_b_done_1 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[55]),
 
     // from register interface
     .we     (perf_counter_enable_1_dma_b_done_1_we),
@@ -1760,13 +1822,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[dma_busy_1]: 25:25
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_1_dma_busy_1 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[56]),
 
     // from register interface
     .we     (perf_counter_enable_1_dma_busy_1_we),
@@ -1786,13 +1849,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[icache_miss_1]: 26:26
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_1_icache_miss_1 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[57]),
 
     // from register interface
     .we     (perf_counter_enable_1_icache_miss_1_we),
@@ -1812,13 +1876,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[icache_hit_1]: 27:27
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_1_icache_hit_1 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[58]),
 
     // from register interface
     .we     (perf_counter_enable_1_icache_hit_1_we),
@@ -1838,13 +1903,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[icache_prefetch_1]: 28:28
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_1_icache_prefetch_1 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[59]),
 
     // from register interface
     .we     (perf_counter_enable_1_icache_prefetch_1_we),
@@ -1864,13 +1930,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[icache_double_hit_1]: 29:29
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_1_icache_double_hit_1 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[60]),
 
     // from register interface
     .we     (perf_counter_enable_1_icache_double_hit_1_we),
@@ -1890,13 +1957,14 @@ module spatz_cluster_peripheral_reg_top #(
 
 
   // F[icache_stall_1]: 30:30
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("RW"),
     .RESVAL  (1'h0)
   ) u_perf_counter_enable_1_icache_stall_1 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[61]),
 
     // from register interface
     .we     (perf_counter_enable_1_icache_stall_1_we),
@@ -1920,13 +1988,14 @@ module spatz_cluster_peripheral_reg_top #(
   // Subregister 0 of Multireg hart_select
   // R[hart_select_0]: V(False)
 
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (10),
     .SWACCESS("RW"),
     .RESVAL  (10'h0)
   ) u_hart_select_0 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[62]),
 
     // from register interface
     .we     (hart_select_0_we),
@@ -1947,13 +2016,14 @@ module spatz_cluster_peripheral_reg_top #(
   // Subregister 1 of Multireg hart_select
   // R[hart_select_1]: V(False)
 
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (10),
     .SWACCESS("RW"),
     .RESVAL  (10'h0)
   ) u_hart_select_1 (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[63]),
 
     // from register interface
     .we     (hart_select_1_we),
@@ -2056,13 +2126,14 @@ module spatz_cluster_peripheral_reg_top #(
 
   // R[icache_prefetch_enable]: V(False)
 
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("WO"),
     .RESVAL  (1'h1)
   ) u_icache_prefetch_enable (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[64]),
 
     // from register interface
     .we     (icache_prefetch_enable_we),
@@ -2082,13 +2153,14 @@ module spatz_cluster_peripheral_reg_top #(
 
   // R[spatz_status]: V(False)
 
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (1),
     .SWACCESS("WO"),
     .RESVAL  (1'h0)
   ) u_spatz_status (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[65]),
 
     // from register interface
     .we     (spatz_status_we),
@@ -2108,13 +2180,14 @@ module spatz_cluster_peripheral_reg_top #(
 
   // R[cluster_boot_control]: V(False)
 
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (32),
     .SWACCESS("RW"),
     .RESVAL  (32'h0)
   ) u_cluster_boot_control (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[66]),
 
     // from register interface
     .we     (cluster_boot_control_we),
@@ -2135,13 +2208,14 @@ module spatz_cluster_peripheral_reg_top #(
 
   // R[cluster_eoc_exit]: V(False)
 
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (32),
     .SWACCESS("RW"),
     .RESVAL  (32'h0)
   ) u_cluster_eoc_exit (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[67]),
 
     // from register interface
     .we     (cluster_eoc_exit_we),
@@ -2160,15 +2234,2503 @@ module spatz_cluster_peripheral_reg_top #(
   );
 
 
+  // R[err_monitor_clear]: V(False)
+
+  spatz_prim_subreg_tmr #(
+    .DW      (1),
+    .SWACCESS("RW"),
+    .RESVAL  (1'h0)
+  ) u_err_monitor_clear (
+    .clk_i   (clk_i    ),
+    .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[68]),
+
+    // from register interface
+    .we     (err_monitor_clear_we),
+    .wd     (err_monitor_clear_wd),
+
+    // from internal hardware
+    .de     (1'b0),
+    .d      ('0  ),
+
+    // to internal hardware
+    .qe     (),
+    .q      (reg2hw.err_monitor_clear.q ),
+
+    // to register interface (read)
+    .qs     (err_monitor_clear_qs)
+  );
+
+
+
+  // Subregister 0 of Multireg vrf_correctable_count
+  // R[vrf_correctable_count]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_vrf_correctable_count (
+    .re     (vrf_correctable_count_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.vrf_correctable_count[0].d),
+    .qre    (),
+    .qe     (reg2hw.tcdm_init.qe),
+    .q      (reg2hw.tcdm_init.q ),
+    .qs     (tcdm_init_qs)
+  );
+
+
+  // R[tcdm_scrub_interval]: V(False)
+
+  spatz_prim_subreg_tmr #(
+    .DW      (32),
+    .SWACCESS("RW"),
+    .RESVAL  (32'h0)
+  ) u_tcdm_scrub_interval (
+    .clk_i   (clk_i    ),
+    .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[69]),
+
+    // from register interface
+    .we     (tcdm_scrub_interval_we),
+    .wd     (tcdm_scrub_interval_wd),
+
+    // from internal hardware
+    .de     (1'b0),
+    .d      ('0  ),
+
+    // to internal hardware
+    .qe     (),
+    .q      (reg2hw.vrf_correctable_count[0].q ),
+    .qs     (vrf_correctable_count_qs)
+  );
+
+
+
+  // Subregister 0 of Multireg vrf_uncorrectable_count
+  // R[vrf_uncorrectable_count]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_vrf_uncorrectable_count (
+    .re     (vrf_uncorrectable_count_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.vrf_uncorrectable_count[0].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.vrf_uncorrectable_count[0].q ),
+    .qs     (vrf_uncorrectable_count_qs)
+  );
+
+
+
+  // Subregister 0 of Multireg vlsu_correctable_count
+  // R[vlsu_correctable_count]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_vlsu_correctable_count (
+    .re     (vlsu_correctable_count_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.vlsu_correctable_count[0].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.vlsu_correctable_count[0].q ),
+    .qs     (vlsu_correctable_count_qs)
+  );
+
+
+
+  // Subregister 0 of Multireg vlsu_uncorrectable_count
+  // R[vlsu_uncorrectable_count]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_vlsu_uncorrectable_count (
+    .re     (vlsu_uncorrectable_count_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.vlsu_uncorrectable_count[0].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.vlsu_uncorrectable_count[0].q ),
+    .qs     (vlsu_uncorrectable_count_qs)
+  );
+
+
+
+  // Subregister 0 of Multireg tcdm_rd_correctable_count
+  // R[tcdm_rd_correctable_count_0]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_correctable_count_0 (
+    .re     (tcdm_rd_correctable_count_0_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_correctable_count[0].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_correctable_count[0].q ),
+    .qs     (tcdm_rd_correctable_count_0_qs)
+  );
+
+  // Subregister 1 of Multireg tcdm_rd_correctable_count
+  // R[tcdm_rd_correctable_count_1]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_correctable_count_1 (
+    .re     (tcdm_rd_correctable_count_1_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_correctable_count[1].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_correctable_count[1].q ),
+    .qs     (tcdm_rd_correctable_count_1_qs)
+  );
+
+  // Subregister 2 of Multireg tcdm_rd_correctable_count
+  // R[tcdm_rd_correctable_count_2]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_correctable_count_2 (
+    .re     (tcdm_rd_correctable_count_2_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_correctable_count[2].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_correctable_count[2].q ),
+    .qs     (tcdm_rd_correctable_count_2_qs)
+  );
+
+  // Subregister 3 of Multireg tcdm_rd_correctable_count
+  // R[tcdm_rd_correctable_count_3]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_correctable_count_3 (
+    .re     (tcdm_rd_correctable_count_3_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_correctable_count[3].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_correctable_count[3].q ),
+    .qs     (tcdm_rd_correctable_count_3_qs)
+  );
+
+  // Subregister 4 of Multireg tcdm_rd_correctable_count
+  // R[tcdm_rd_correctable_count_4]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_correctable_count_4 (
+    .re     (tcdm_rd_correctable_count_4_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_correctable_count[4].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_correctable_count[4].q ),
+    .qs     (tcdm_rd_correctable_count_4_qs)
+  );
+
+  // Subregister 5 of Multireg tcdm_rd_correctable_count
+  // R[tcdm_rd_correctable_count_5]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_correctable_count_5 (
+    .re     (tcdm_rd_correctable_count_5_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_correctable_count[5].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_correctable_count[5].q ),
+    .qs     (tcdm_rd_correctable_count_5_qs)
+  );
+
+  // Subregister 6 of Multireg tcdm_rd_correctable_count
+  // R[tcdm_rd_correctable_count_6]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_correctable_count_6 (
+    .re     (tcdm_rd_correctable_count_6_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_correctable_count[6].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_correctable_count[6].q ),
+    .qs     (tcdm_rd_correctable_count_6_qs)
+  );
+
+  // Subregister 7 of Multireg tcdm_rd_correctable_count
+  // R[tcdm_rd_correctable_count_7]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_correctable_count_7 (
+    .re     (tcdm_rd_correctable_count_7_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_correctable_count[7].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_correctable_count[7].q ),
+    .qs     (tcdm_rd_correctable_count_7_qs)
+  );
+
+  // Subregister 8 of Multireg tcdm_rd_correctable_count
+  // R[tcdm_rd_correctable_count_8]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_correctable_count_8 (
+    .re     (tcdm_rd_correctable_count_8_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_correctable_count[8].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_correctable_count[8].q ),
+    .qs     (tcdm_rd_correctable_count_8_qs)
+  );
+
+  // Subregister 9 of Multireg tcdm_rd_correctable_count
+  // R[tcdm_rd_correctable_count_9]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_correctable_count_9 (
+    .re     (tcdm_rd_correctable_count_9_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_correctable_count[9].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_correctable_count[9].q ),
+    .qs     (tcdm_rd_correctable_count_9_qs)
+  );
+
+  // Subregister 10 of Multireg tcdm_rd_correctable_count
+  // R[tcdm_rd_correctable_count_10]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_correctable_count_10 (
+    .re     (tcdm_rd_correctable_count_10_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_correctable_count[10].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_correctable_count[10].q ),
+    .qs     (tcdm_rd_correctable_count_10_qs)
+  );
+
+  // Subregister 11 of Multireg tcdm_rd_correctable_count
+  // R[tcdm_rd_correctable_count_11]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_correctable_count_11 (
+    .re     (tcdm_rd_correctable_count_11_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_correctable_count[11].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_correctable_count[11].q ),
+    .qs     (tcdm_rd_correctable_count_11_qs)
+  );
+
+  // Subregister 12 of Multireg tcdm_rd_correctable_count
+  // R[tcdm_rd_correctable_count_12]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_correctable_count_12 (
+    .re     (tcdm_rd_correctable_count_12_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_correctable_count[12].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_correctable_count[12].q ),
+    .qs     (tcdm_rd_correctable_count_12_qs)
+  );
+
+  // Subregister 13 of Multireg tcdm_rd_correctable_count
+  // R[tcdm_rd_correctable_count_13]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_correctable_count_13 (
+    .re     (tcdm_rd_correctable_count_13_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_correctable_count[13].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_correctable_count[13].q ),
+    .qs     (tcdm_rd_correctable_count_13_qs)
+  );
+
+  // Subregister 14 of Multireg tcdm_rd_correctable_count
+  // R[tcdm_rd_correctable_count_14]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_correctable_count_14 (
+    .re     (tcdm_rd_correctable_count_14_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_correctable_count[14].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_correctable_count[14].q ),
+    .qs     (tcdm_rd_correctable_count_14_qs)
+  );
+
+  // Subregister 15 of Multireg tcdm_rd_correctable_count
+  // R[tcdm_rd_correctable_count_15]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_correctable_count_15 (
+    .re     (tcdm_rd_correctable_count_15_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_correctable_count[15].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_correctable_count[15].q ),
+    .qs     (tcdm_rd_correctable_count_15_qs)
+  );
+
+  // Subregister 16 of Multireg tcdm_rd_correctable_count
+  // R[tcdm_rd_correctable_count_16]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_correctable_count_16 (
+    .re     (tcdm_rd_correctable_count_16_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_correctable_count[16].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_correctable_count[16].q ),
+    .qs     (tcdm_rd_correctable_count_16_qs)
+  );
+
+<<<<<<< HEAD
+  // Subregister 17 of Multireg tcdm_rd_correctable_count
+  // R[tcdm_rd_correctable_count_17]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_correctable_count_17 (
+    .re     (tcdm_rd_correctable_count_17_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_correctable_count[17].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_correctable_count[17].q ),
+    .qs     (tcdm_rd_correctable_count_17_qs)
+  );
+
+  // Subregister 18 of Multireg tcdm_rd_correctable_count
+  // R[tcdm_rd_correctable_count_18]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_correctable_count_18 (
+    .re     (tcdm_rd_correctable_count_18_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_correctable_count[18].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_correctable_count[18].q ),
+    .qs     (tcdm_rd_correctable_count_18_qs)
+  );
+
+  // Subregister 19 of Multireg tcdm_rd_correctable_count
+  // R[tcdm_rd_correctable_count_19]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_correctable_count_19 (
+    .re     (tcdm_rd_correctable_count_19_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_correctable_count[19].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_correctable_count[19].q ),
+    .qs     (tcdm_rd_correctable_count_19_qs)
+  );
+
+  // Subregister 20 of Multireg tcdm_rd_correctable_count
+  // R[tcdm_rd_correctable_count_20]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_correctable_count_20 (
+    .re     (tcdm_rd_correctable_count_20_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_correctable_count[20].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_correctable_count[20].q ),
+    .qs     (tcdm_rd_correctable_count_20_qs)
+  );
+
+  // Subregister 21 of Multireg tcdm_rd_correctable_count
+  // R[tcdm_rd_correctable_count_21]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_correctable_count_21 (
+    .re     (tcdm_rd_correctable_count_21_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_correctable_count[21].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_correctable_count[21].q ),
+    .qs     (tcdm_rd_correctable_count_21_qs)
+  );
+
+  // Subregister 22 of Multireg tcdm_rd_correctable_count
+  // R[tcdm_rd_correctable_count_22]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_correctable_count_22 (
+    .re     (tcdm_rd_correctable_count_22_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_correctable_count[22].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_correctable_count[22].q ),
+    .qs     (tcdm_rd_correctable_count_22_qs)
+  );
+
+  // Subregister 23 of Multireg tcdm_rd_correctable_count
+  // R[tcdm_rd_correctable_count_23]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_correctable_count_23 (
+    .re     (tcdm_rd_correctable_count_23_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_correctable_count[23].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_correctable_count[23].q ),
+    .qs     (tcdm_rd_correctable_count_23_qs)
+  );
+
+  // Subregister 24 of Multireg tcdm_rd_correctable_count
+  // R[tcdm_rd_correctable_count_24]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_correctable_count_24 (
+    .re     (tcdm_rd_correctable_count_24_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_correctable_count[24].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_correctable_count[24].q ),
+    .qs     (tcdm_rd_correctable_count_24_qs)
+  );
+
+  // Subregister 25 of Multireg tcdm_rd_correctable_count
+  // R[tcdm_rd_correctable_count_25]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_correctable_count_25 (
+    .re     (tcdm_rd_correctable_count_25_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_correctable_count[25].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_correctable_count[25].q ),
+    .qs     (tcdm_rd_correctable_count_25_qs)
+  );
+
+  // Subregister 26 of Multireg tcdm_rd_correctable_count
+  // R[tcdm_rd_correctable_count_26]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_correctable_count_26 (
+    .re     (tcdm_rd_correctable_count_26_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_correctable_count[26].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_correctable_count[26].q ),
+    .qs     (tcdm_rd_correctable_count_26_qs)
+  );
+
+  // Subregister 27 of Multireg tcdm_rd_correctable_count
+  // R[tcdm_rd_correctable_count_27]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_correctable_count_27 (
+    .re     (tcdm_rd_correctable_count_27_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_correctable_count[27].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_correctable_count[27].q ),
+    .qs     (tcdm_rd_correctable_count_27_qs)
+  );
+
+  // Subregister 28 of Multireg tcdm_rd_correctable_count
+  // R[tcdm_rd_correctable_count_28]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_correctable_count_28 (
+    .re     (tcdm_rd_correctable_count_28_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_correctable_count[28].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_correctable_count[28].q ),
+    .qs     (tcdm_rd_correctable_count_28_qs)
+  );
+
+  // Subregister 29 of Multireg tcdm_rd_correctable_count
+  // R[tcdm_rd_correctable_count_29]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_correctable_count_29 (
+    .re     (tcdm_rd_correctable_count_29_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_correctable_count[29].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_correctable_count[29].q ),
+    .qs     (tcdm_rd_correctable_count_29_qs)
+  );
+
+  // Subregister 30 of Multireg tcdm_rd_correctable_count
+  // R[tcdm_rd_correctable_count_30]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_correctable_count_30 (
+    .re     (tcdm_rd_correctable_count_30_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_correctable_count[30].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_correctable_count[30].q ),
+    .qs     (tcdm_rd_correctable_count_30_qs)
+  );
+
+  // Subregister 31 of Multireg tcdm_rd_correctable_count
+  // R[tcdm_rd_correctable_count_31]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_correctable_count_31 (
+    .re     (tcdm_rd_correctable_count_31_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_correctable_count[31].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_correctable_count[31].q ),
+    .qs     (tcdm_rd_correctable_count_31_qs)
+  );
+
+
+
+  // Subregister 0 of Multireg tcdm_rd_uncorrectable_count
+  // R[tcdm_rd_uncorrectable_count_0]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_uncorrectable_count_0 (
+    .re     (tcdm_rd_uncorrectable_count_0_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_uncorrectable_count[0].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_uncorrectable_count[0].q ),
+    .qs     (tcdm_rd_uncorrectable_count_0_qs)
+  );
+
+  // Subregister 1 of Multireg tcdm_rd_uncorrectable_count
+  // R[tcdm_rd_uncorrectable_count_1]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_uncorrectable_count_1 (
+    .re     (tcdm_rd_uncorrectable_count_1_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_uncorrectable_count[1].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_uncorrectable_count[1].q ),
+    .qs     (tcdm_rd_uncorrectable_count_1_qs)
+  );
+
+  // Subregister 2 of Multireg tcdm_rd_uncorrectable_count
+  // R[tcdm_rd_uncorrectable_count_2]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_uncorrectable_count_2 (
+    .re     (tcdm_rd_uncorrectable_count_2_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_uncorrectable_count[2].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_uncorrectable_count[2].q ),
+    .qs     (tcdm_rd_uncorrectable_count_2_qs)
+  );
+
+  // Subregister 3 of Multireg tcdm_rd_uncorrectable_count
+  // R[tcdm_rd_uncorrectable_count_3]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_uncorrectable_count_3 (
+    .re     (tcdm_rd_uncorrectable_count_3_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_uncorrectable_count[3].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_uncorrectable_count[3].q ),
+    .qs     (tcdm_rd_uncorrectable_count_3_qs)
+  );
+
+  // Subregister 4 of Multireg tcdm_rd_uncorrectable_count
+  // R[tcdm_rd_uncorrectable_count_4]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_uncorrectable_count_4 (
+    .re     (tcdm_rd_uncorrectable_count_4_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_uncorrectable_count[4].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_uncorrectable_count[4].q ),
+    .qs     (tcdm_rd_uncorrectable_count_4_qs)
+  );
+
+  // Subregister 5 of Multireg tcdm_rd_uncorrectable_count
+  // R[tcdm_rd_uncorrectable_count_5]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_uncorrectable_count_5 (
+    .re     (tcdm_rd_uncorrectable_count_5_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_uncorrectable_count[5].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_uncorrectable_count[5].q ),
+    .qs     (tcdm_rd_uncorrectable_count_5_qs)
+  );
+
+  // Subregister 6 of Multireg tcdm_rd_uncorrectable_count
+  // R[tcdm_rd_uncorrectable_count_6]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_uncorrectable_count_6 (
+    .re     (tcdm_rd_uncorrectable_count_6_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_uncorrectable_count[6].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_uncorrectable_count[6].q ),
+    .qs     (tcdm_rd_uncorrectable_count_6_qs)
+  );
+
+  // Subregister 7 of Multireg tcdm_rd_uncorrectable_count
+  // R[tcdm_rd_uncorrectable_count_7]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_uncorrectable_count_7 (
+    .re     (tcdm_rd_uncorrectable_count_7_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_uncorrectable_count[7].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_uncorrectable_count[7].q ),
+    .qs     (tcdm_rd_uncorrectable_count_7_qs)
+  );
+
+  // Subregister 8 of Multireg tcdm_rd_uncorrectable_count
+  // R[tcdm_rd_uncorrectable_count_8]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_uncorrectable_count_8 (
+    .re     (tcdm_rd_uncorrectable_count_8_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_uncorrectable_count[8].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_uncorrectable_count[8].q ),
+    .qs     (tcdm_rd_uncorrectable_count_8_qs)
+  );
+
+  // Subregister 9 of Multireg tcdm_rd_uncorrectable_count
+  // R[tcdm_rd_uncorrectable_count_9]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_uncorrectable_count_9 (
+    .re     (tcdm_rd_uncorrectable_count_9_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_uncorrectable_count[9].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_uncorrectable_count[9].q ),
+    .qs     (tcdm_rd_uncorrectable_count_9_qs)
+  );
+
+  // Subregister 10 of Multireg tcdm_rd_uncorrectable_count
+  // R[tcdm_rd_uncorrectable_count_10]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_uncorrectable_count_10 (
+    .re     (tcdm_rd_uncorrectable_count_10_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_uncorrectable_count[10].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_uncorrectable_count[10].q ),
+    .qs     (tcdm_rd_uncorrectable_count_10_qs)
+  );
+
+  // Subregister 11 of Multireg tcdm_rd_uncorrectable_count
+  // R[tcdm_rd_uncorrectable_count_11]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_uncorrectable_count_11 (
+    .re     (tcdm_rd_uncorrectable_count_11_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_uncorrectable_count[11].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_uncorrectable_count[11].q ),
+    .qs     (tcdm_rd_uncorrectable_count_11_qs)
+  );
+
+  // Subregister 12 of Multireg tcdm_rd_uncorrectable_count
+  // R[tcdm_rd_uncorrectable_count_12]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_uncorrectable_count_12 (
+    .re     (tcdm_rd_uncorrectable_count_12_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_uncorrectable_count[12].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_uncorrectable_count[12].q ),
+    .qs     (tcdm_rd_uncorrectable_count_12_qs)
+  );
+
+  // Subregister 13 of Multireg tcdm_rd_uncorrectable_count
+  // R[tcdm_rd_uncorrectable_count_13]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_uncorrectable_count_13 (
+    .re     (tcdm_rd_uncorrectable_count_13_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_uncorrectable_count[13].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_uncorrectable_count[13].q ),
+    .qs     (tcdm_rd_uncorrectable_count_13_qs)
+  );
+
+  // Subregister 14 of Multireg tcdm_rd_uncorrectable_count
+  // R[tcdm_rd_uncorrectable_count_14]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_uncorrectable_count_14 (
+    .re     (tcdm_rd_uncorrectable_count_14_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_uncorrectable_count[14].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_uncorrectable_count[14].q ),
+    .qs     (tcdm_rd_uncorrectable_count_14_qs)
+  );
+
+  // Subregister 15 of Multireg tcdm_rd_uncorrectable_count
+  // R[tcdm_rd_uncorrectable_count_15]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_uncorrectable_count_15 (
+    .re     (tcdm_rd_uncorrectable_count_15_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_uncorrectable_count[15].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_uncorrectable_count[15].q ),
+    .qs     (tcdm_rd_uncorrectable_count_15_qs)
+  );
+
+  // Subregister 16 of Multireg tcdm_rd_uncorrectable_count
+  // R[tcdm_rd_uncorrectable_count_16]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_uncorrectable_count_16 (
+    .re     (tcdm_rd_uncorrectable_count_16_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_uncorrectable_count[16].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_uncorrectable_count[16].q ),
+    .qs     (tcdm_rd_uncorrectable_count_16_qs)
+  );
+
+  // Subregister 17 of Multireg tcdm_rd_uncorrectable_count
+  // R[tcdm_rd_uncorrectable_count_17]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_uncorrectable_count_17 (
+    .re     (tcdm_rd_uncorrectable_count_17_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_uncorrectable_count[17].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_uncorrectable_count[17].q ),
+    .qs     (tcdm_rd_uncorrectable_count_17_qs)
+  );
+
+  // Subregister 18 of Multireg tcdm_rd_uncorrectable_count
+  // R[tcdm_rd_uncorrectable_count_18]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_uncorrectable_count_18 (
+    .re     (tcdm_rd_uncorrectable_count_18_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_uncorrectable_count[18].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_uncorrectable_count[18].q ),
+    .qs     (tcdm_rd_uncorrectable_count_18_qs)
+  );
+
+  // Subregister 19 of Multireg tcdm_rd_uncorrectable_count
+  // R[tcdm_rd_uncorrectable_count_19]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_uncorrectable_count_19 (
+    .re     (tcdm_rd_uncorrectable_count_19_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_uncorrectable_count[19].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_uncorrectable_count[19].q ),
+    .qs     (tcdm_rd_uncorrectable_count_19_qs)
+  );
+
+  // Subregister 20 of Multireg tcdm_rd_uncorrectable_count
+  // R[tcdm_rd_uncorrectable_count_20]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_uncorrectable_count_20 (
+    .re     (tcdm_rd_uncorrectable_count_20_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_uncorrectable_count[20].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_uncorrectable_count[20].q ),
+    .qs     (tcdm_rd_uncorrectable_count_20_qs)
+  );
+
+  // Subregister 21 of Multireg tcdm_rd_uncorrectable_count
+  // R[tcdm_rd_uncorrectable_count_21]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_uncorrectable_count_21 (
+    .re     (tcdm_rd_uncorrectable_count_21_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_uncorrectable_count[21].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_uncorrectable_count[21].q ),
+    .qs     (tcdm_rd_uncorrectable_count_21_qs)
+  );
+
+  // Subregister 22 of Multireg tcdm_rd_uncorrectable_count
+  // R[tcdm_rd_uncorrectable_count_22]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_uncorrectable_count_22 (
+    .re     (tcdm_rd_uncorrectable_count_22_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_uncorrectable_count[22].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_uncorrectable_count[22].q ),
+    .qs     (tcdm_rd_uncorrectable_count_22_qs)
+  );
+
+  // Subregister 23 of Multireg tcdm_rd_uncorrectable_count
+  // R[tcdm_rd_uncorrectable_count_23]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_uncorrectable_count_23 (
+    .re     (tcdm_rd_uncorrectable_count_23_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_uncorrectable_count[23].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_uncorrectable_count[23].q ),
+    .qs     (tcdm_rd_uncorrectable_count_23_qs)
+  );
+
+  // Subregister 24 of Multireg tcdm_rd_uncorrectable_count
+  // R[tcdm_rd_uncorrectable_count_24]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_uncorrectable_count_24 (
+    .re     (tcdm_rd_uncorrectable_count_24_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_uncorrectable_count[24].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_uncorrectable_count[24].q ),
+    .qs     (tcdm_rd_uncorrectable_count_24_qs)
+  );
+
+  // Subregister 25 of Multireg tcdm_rd_uncorrectable_count
+  // R[tcdm_rd_uncorrectable_count_25]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_uncorrectable_count_25 (
+    .re     (tcdm_rd_uncorrectable_count_25_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_uncorrectable_count[25].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_uncorrectable_count[25].q ),
+    .qs     (tcdm_rd_uncorrectable_count_25_qs)
+  );
+
+  // Subregister 26 of Multireg tcdm_rd_uncorrectable_count
+  // R[tcdm_rd_uncorrectable_count_26]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_uncorrectable_count_26 (
+    .re     (tcdm_rd_uncorrectable_count_26_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_uncorrectable_count[26].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_uncorrectable_count[26].q ),
+    .qs     (tcdm_rd_uncorrectable_count_26_qs)
+  );
+
+  // Subregister 27 of Multireg tcdm_rd_uncorrectable_count
+  // R[tcdm_rd_uncorrectable_count_27]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_uncorrectable_count_27 (
+    .re     (tcdm_rd_uncorrectable_count_27_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_uncorrectable_count[27].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_uncorrectable_count[27].q ),
+    .qs     (tcdm_rd_uncorrectable_count_27_qs)
+  );
+
+  // Subregister 28 of Multireg tcdm_rd_uncorrectable_count
+  // R[tcdm_rd_uncorrectable_count_28]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_uncorrectable_count_28 (
+    .re     (tcdm_rd_uncorrectable_count_28_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_uncorrectable_count[28].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_uncorrectable_count[28].q ),
+    .qs     (tcdm_rd_uncorrectable_count_28_qs)
+  );
+
+  // Subregister 29 of Multireg tcdm_rd_uncorrectable_count
+  // R[tcdm_rd_uncorrectable_count_29]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_uncorrectable_count_29 (
+    .re     (tcdm_rd_uncorrectable_count_29_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_uncorrectable_count[29].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_uncorrectable_count[29].q ),
+    .qs     (tcdm_rd_uncorrectable_count_29_qs)
+  );
+
+  // Subregister 30 of Multireg tcdm_rd_uncorrectable_count
+  // R[tcdm_rd_uncorrectable_count_30]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_uncorrectable_count_30 (
+    .re     (tcdm_rd_uncorrectable_count_30_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_uncorrectable_count[30].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_uncorrectable_count[30].q ),
+    .qs     (tcdm_rd_uncorrectable_count_30_qs)
+  );
+
+  // Subregister 31 of Multireg tcdm_rd_uncorrectable_count
+  // R[tcdm_rd_uncorrectable_count_31]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_uncorrectable_count_31 (
+    .re     (tcdm_rd_uncorrectable_count_31_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_uncorrectable_count[31].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_uncorrectable_count[31].q ),
+    .qs     (tcdm_rd_uncorrectable_count_31_qs)
+  );
+
+
+
+  // Subregister 0 of Multireg tcdm_scrub_correctable_count
+  // R[tcdm_scrub_correctable_count_0]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_scrub_correctable_count_0 (
+    .re     (tcdm_scrub_correctable_count_0_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_scrub_correctable_count[0].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_scrub_correctable_count[0].q ),
+    .qs     (tcdm_scrub_correctable_count_0_qs)
+  );
+
+  // Subregister 1 of Multireg tcdm_scrub_correctable_count
+  // R[tcdm_scrub_correctable_count_1]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_scrub_correctable_count_1 (
+    .re     (tcdm_scrub_correctable_count_1_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_scrub_correctable_count[1].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_scrub_correctable_count[1].q ),
+    .qs     (tcdm_scrub_correctable_count_1_qs)
+  );
+
+  // Subregister 2 of Multireg tcdm_scrub_correctable_count
+  // R[tcdm_scrub_correctable_count_2]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_scrub_correctable_count_2 (
+    .re     (tcdm_scrub_correctable_count_2_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_scrub_correctable_count[2].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_scrub_correctable_count[2].q ),
+    .qs     (tcdm_scrub_correctable_count_2_qs)
+  );
+
+  // Subregister 3 of Multireg tcdm_scrub_correctable_count
+  // R[tcdm_scrub_correctable_count_3]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_scrub_correctable_count_3 (
+    .re     (tcdm_scrub_correctable_count_3_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_scrub_correctable_count[3].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_scrub_correctable_count[3].q ),
+    .qs     (tcdm_scrub_correctable_count_3_qs)
+  );
+
+  // Subregister 4 of Multireg tcdm_scrub_correctable_count
+  // R[tcdm_scrub_correctable_count_4]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_scrub_correctable_count_4 (
+    .re     (tcdm_scrub_correctable_count_4_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_scrub_correctable_count[4].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_scrub_correctable_count[4].q ),
+    .qs     (tcdm_scrub_correctable_count_4_qs)
+  );
+
+  // Subregister 5 of Multireg tcdm_scrub_correctable_count
+  // R[tcdm_scrub_correctable_count_5]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_scrub_correctable_count_5 (
+    .re     (tcdm_scrub_correctable_count_5_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_scrub_correctable_count[5].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_scrub_correctable_count[5].q ),
+    .qs     (tcdm_scrub_correctable_count_5_qs)
+  );
+
+  // Subregister 6 of Multireg tcdm_scrub_correctable_count
+  // R[tcdm_scrub_correctable_count_6]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_scrub_correctable_count_6 (
+    .re     (tcdm_scrub_correctable_count_6_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_scrub_correctable_count[6].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_scrub_correctable_count[6].q ),
+    .qs     (tcdm_scrub_correctable_count_6_qs)
+  );
+
+  // Subregister 7 of Multireg tcdm_scrub_correctable_count
+  // R[tcdm_scrub_correctable_count_7]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_scrub_correctable_count_7 (
+    .re     (tcdm_scrub_correctable_count_7_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_scrub_correctable_count[7].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_scrub_correctable_count[7].q ),
+    .qs     (tcdm_scrub_correctable_count_7_qs)
+  );
+
+  // Subregister 8 of Multireg tcdm_scrub_correctable_count
+  // R[tcdm_scrub_correctable_count_8]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_scrub_correctable_count_8 (
+    .re     (tcdm_scrub_correctable_count_8_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_scrub_correctable_count[8].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_scrub_correctable_count[8].q ),
+    .qs     (tcdm_scrub_correctable_count_8_qs)
+  );
+
+  // Subregister 9 of Multireg tcdm_scrub_correctable_count
+  // R[tcdm_scrub_correctable_count_9]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_scrub_correctable_count_9 (
+    .re     (tcdm_scrub_correctable_count_9_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_scrub_correctable_count[9].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_scrub_correctable_count[9].q ),
+    .qs     (tcdm_scrub_correctable_count_9_qs)
+  );
+
+  // Subregister 10 of Multireg tcdm_scrub_correctable_count
+  // R[tcdm_scrub_correctable_count_10]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_scrub_correctable_count_10 (
+    .re     (tcdm_scrub_correctable_count_10_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_scrub_correctable_count[10].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_scrub_correctable_count[10].q ),
+    .qs     (tcdm_scrub_correctable_count_10_qs)
+  );
+
+  // Subregister 11 of Multireg tcdm_scrub_correctable_count
+  // R[tcdm_scrub_correctable_count_11]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_scrub_correctable_count_11 (
+    .re     (tcdm_scrub_correctable_count_11_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_scrub_correctable_count[11].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_scrub_correctable_count[11].q ),
+    .qs     (tcdm_scrub_correctable_count_11_qs)
+  );
+
+  // Subregister 12 of Multireg tcdm_scrub_correctable_count
+  // R[tcdm_scrub_correctable_count_12]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_scrub_correctable_count_12 (
+    .re     (tcdm_scrub_correctable_count_12_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_scrub_correctable_count[12].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_scrub_correctable_count[12].q ),
+    .qs     (tcdm_scrub_correctable_count_12_qs)
+  );
+
+  // Subregister 13 of Multireg tcdm_scrub_correctable_count
+  // R[tcdm_scrub_correctable_count_13]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_scrub_correctable_count_13 (
+    .re     (tcdm_scrub_correctable_count_13_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_scrub_correctable_count[13].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_scrub_correctable_count[13].q ),
+    .qs     (tcdm_scrub_correctable_count_13_qs)
+  );
+
+  // Subregister 14 of Multireg tcdm_scrub_correctable_count
+  // R[tcdm_scrub_correctable_count_14]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_scrub_correctable_count_14 (
+    .re     (tcdm_scrub_correctable_count_14_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_scrub_correctable_count[14].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_scrub_correctable_count[14].q ),
+    .qs     (tcdm_scrub_correctable_count_14_qs)
+  );
+
+  // Subregister 15 of Multireg tcdm_scrub_correctable_count
+  // R[tcdm_scrub_correctable_count_15]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_scrub_correctable_count_15 (
+    .re     (tcdm_scrub_correctable_count_15_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_scrub_correctable_count[15].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_scrub_correctable_count[15].q ),
+    .qs     (tcdm_scrub_correctable_count_15_qs)
+  );
+
+  // Subregister 16 of Multireg tcdm_scrub_correctable_count
+  // R[tcdm_scrub_correctable_count_16]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_scrub_correctable_count_16 (
+    .re     (tcdm_scrub_correctable_count_16_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_scrub_correctable_count[16].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_scrub_correctable_count[16].q ),
+    .qs     (tcdm_scrub_correctable_count_16_qs)
+  );
+
+  // Subregister 17 of Multireg tcdm_scrub_correctable_count
+  // R[tcdm_scrub_correctable_count_17]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_scrub_correctable_count_17 (
+    .re     (tcdm_scrub_correctable_count_17_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_scrub_correctable_count[17].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_scrub_correctable_count[17].q ),
+    .qs     (tcdm_scrub_correctable_count_17_qs)
+  );
+
+  // Subregister 18 of Multireg tcdm_scrub_correctable_count
+  // R[tcdm_scrub_correctable_count_18]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_scrub_correctable_count_18 (
+    .re     (tcdm_scrub_correctable_count_18_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_scrub_correctable_count[18].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_scrub_correctable_count[18].q ),
+    .qs     (tcdm_scrub_correctable_count_18_qs)
+  );
+
+  // Subregister 19 of Multireg tcdm_scrub_correctable_count
+  // R[tcdm_scrub_correctable_count_19]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_scrub_correctable_count_19 (
+    .re     (tcdm_scrub_correctable_count_19_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_scrub_correctable_count[19].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_scrub_correctable_count[19].q ),
+    .qs     (tcdm_scrub_correctable_count_19_qs)
+  );
+
+  // Subregister 20 of Multireg tcdm_scrub_correctable_count
+  // R[tcdm_scrub_correctable_count_20]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_scrub_correctable_count_20 (
+    .re     (tcdm_scrub_correctable_count_20_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_scrub_correctable_count[20].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_scrub_correctable_count[20].q ),
+    .qs     (tcdm_scrub_correctable_count_20_qs)
+  );
+
+  // Subregister 21 of Multireg tcdm_scrub_correctable_count
+  // R[tcdm_scrub_correctable_count_21]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_scrub_correctable_count_21 (
+    .re     (tcdm_scrub_correctable_count_21_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_scrub_correctable_count[21].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_scrub_correctable_count[21].q ),
+    .qs     (tcdm_scrub_correctable_count_21_qs)
+  );
+
+  // Subregister 22 of Multireg tcdm_scrub_correctable_count
+  // R[tcdm_scrub_correctable_count_22]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_scrub_correctable_count_22 (
+    .re     (tcdm_scrub_correctable_count_22_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_scrub_correctable_count[22].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_scrub_correctable_count[22].q ),
+    .qs     (tcdm_scrub_correctable_count_22_qs)
+  );
+
+  // Subregister 23 of Multireg tcdm_scrub_correctable_count
+  // R[tcdm_scrub_correctable_count_23]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_scrub_correctable_count_23 (
+    .re     (tcdm_scrub_correctable_count_23_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_scrub_correctable_count[23].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_scrub_correctable_count[23].q ),
+    .qs     (tcdm_scrub_correctable_count_23_qs)
+  );
+
+  // Subregister 24 of Multireg tcdm_scrub_correctable_count
+  // R[tcdm_scrub_correctable_count_24]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_scrub_correctable_count_24 (
+    .re     (tcdm_scrub_correctable_count_24_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_scrub_correctable_count[24].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_scrub_correctable_count[24].q ),
+    .qs     (tcdm_scrub_correctable_count_24_qs)
+  );
+
+  // Subregister 25 of Multireg tcdm_scrub_correctable_count
+  // R[tcdm_scrub_correctable_count_25]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_scrub_correctable_count_25 (
+    .re     (tcdm_scrub_correctable_count_25_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_scrub_correctable_count[25].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_scrub_correctable_count[25].q ),
+    .qs     (tcdm_scrub_correctable_count_25_qs)
+  );
+
+  // Subregister 26 of Multireg tcdm_scrub_correctable_count
+  // R[tcdm_scrub_correctable_count_26]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_scrub_correctable_count_26 (
+    .re     (tcdm_scrub_correctable_count_26_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_scrub_correctable_count[26].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_scrub_correctable_count[26].q ),
+    .qs     (tcdm_scrub_correctable_count_26_qs)
+  );
+
+  // Subregister 27 of Multireg tcdm_scrub_correctable_count
+  // R[tcdm_scrub_correctable_count_27]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_scrub_correctable_count_27 (
+    .re     (tcdm_scrub_correctable_count_27_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_scrub_correctable_count[27].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_scrub_correctable_count[27].q ),
+    .qs     (tcdm_scrub_correctable_count_27_qs)
+  );
+
+  // Subregister 28 of Multireg tcdm_scrub_correctable_count
+  // R[tcdm_scrub_correctable_count_28]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_scrub_correctable_count_28 (
+    .re     (tcdm_scrub_correctable_count_28_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_scrub_correctable_count[28].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_scrub_correctable_count[28].q ),
+    .qs     (tcdm_scrub_correctable_count_28_qs)
+  );
+
+  // Subregister 29 of Multireg tcdm_scrub_correctable_count
+  // R[tcdm_scrub_correctable_count_29]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_scrub_correctable_count_29 (
+    .re     (tcdm_scrub_correctable_count_29_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_scrub_correctable_count[29].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_scrub_correctable_count[29].q ),
+    .qs     (tcdm_scrub_correctable_count_29_qs)
+  );
+
+  // Subregister 30 of Multireg tcdm_scrub_correctable_count
+  // R[tcdm_scrub_correctable_count_30]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_scrub_correctable_count_30 (
+    .re     (tcdm_scrub_correctable_count_30_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_scrub_correctable_count[30].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_scrub_correctable_count[30].q ),
+    .qs     (tcdm_scrub_correctable_count_30_qs)
+  );
+
+  // Subregister 31 of Multireg tcdm_scrub_correctable_count
+  // R[tcdm_scrub_correctable_count_31]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_scrub_correctable_count_31 (
+    .re     (tcdm_scrub_correctable_count_31_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_scrub_correctable_count[31].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_scrub_correctable_count[31].q ),
+    .qs     (tcdm_scrub_correctable_count_31_qs)
+  );
+
+
+
+  // Subregister 0 of Multireg tcdm_scrub_uncorrectable_count
+  // R[tcdm_scrub_uncorrectable_count_0]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_scrub_uncorrectable_count_0 (
+    .re     (tcdm_scrub_uncorrectable_count_0_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_scrub_uncorrectable_count[0].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_scrub_uncorrectable_count[0].q ),
+    .qs     (tcdm_scrub_uncorrectable_count_0_qs)
+  );
+
+  // Subregister 1 of Multireg tcdm_scrub_uncorrectable_count
+  // R[tcdm_scrub_uncorrectable_count_1]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_scrub_uncorrectable_count_1 (
+    .re     (tcdm_scrub_uncorrectable_count_1_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_scrub_uncorrectable_count[1].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_scrub_uncorrectable_count[1].q ),
+    .qs     (tcdm_scrub_uncorrectable_count_1_qs)
+  );
+
+  // Subregister 2 of Multireg tcdm_scrub_uncorrectable_count
+  // R[tcdm_scrub_uncorrectable_count_2]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_scrub_uncorrectable_count_2 (
+    .re     (tcdm_scrub_uncorrectable_count_2_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_scrub_uncorrectable_count[2].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_scrub_uncorrectable_count[2].q ),
+    .qs     (tcdm_scrub_uncorrectable_count_2_qs)
+  );
+
+  // Subregister 3 of Multireg tcdm_scrub_uncorrectable_count
+  // R[tcdm_scrub_uncorrectable_count_3]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_scrub_uncorrectable_count_3 (
+    .re     (tcdm_scrub_uncorrectable_count_3_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_scrub_uncorrectable_count[3].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_scrub_uncorrectable_count[3].q ),
+    .qs     (tcdm_scrub_uncorrectable_count_3_qs)
+  );
+
+  // Subregister 4 of Multireg tcdm_scrub_uncorrectable_count
+  // R[tcdm_scrub_uncorrectable_count_4]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_scrub_uncorrectable_count_4 (
+    .re     (tcdm_scrub_uncorrectable_count_4_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_scrub_uncorrectable_count[4].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_scrub_uncorrectable_count[4].q ),
+    .qs     (tcdm_scrub_uncorrectable_count_4_qs)
+  );
+
+  // Subregister 5 of Multireg tcdm_scrub_uncorrectable_count
+  // R[tcdm_scrub_uncorrectable_count_5]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_scrub_uncorrectable_count_5 (
+    .re     (tcdm_scrub_uncorrectable_count_5_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_scrub_uncorrectable_count[5].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_scrub_uncorrectable_count[5].q ),
+    .qs     (tcdm_scrub_uncorrectable_count_5_qs)
+  );
+
+  // Subregister 6 of Multireg tcdm_scrub_uncorrectable_count
+  // R[tcdm_scrub_uncorrectable_count_6]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_scrub_uncorrectable_count_6 (
+    .re     (tcdm_scrub_uncorrectable_count_6_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_scrub_uncorrectable_count[6].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_scrub_uncorrectable_count[6].q ),
+    .qs     (tcdm_scrub_uncorrectable_count_6_qs)
+  );
+
+  // Subregister 7 of Multireg tcdm_scrub_uncorrectable_count
+  // R[tcdm_scrub_uncorrectable_count_7]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_scrub_uncorrectable_count_7 (
+    .re     (tcdm_scrub_uncorrectable_count_7_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_scrub_uncorrectable_count[7].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_scrub_uncorrectable_count[7].q ),
+    .qs     (tcdm_scrub_uncorrectable_count_7_qs)
+  );
+
+  // Subregister 8 of Multireg tcdm_scrub_uncorrectable_count
+  // R[tcdm_scrub_uncorrectable_count_8]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_scrub_uncorrectable_count_8 (
+    .re     (tcdm_scrub_uncorrectable_count_8_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_scrub_uncorrectable_count[8].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_scrub_uncorrectable_count[8].q ),
+    .qs     (tcdm_scrub_uncorrectable_count_8_qs)
+  );
+
+  // Subregister 9 of Multireg tcdm_scrub_uncorrectable_count
+  // R[tcdm_scrub_uncorrectable_count_9]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_scrub_uncorrectable_count_9 (
+    .re     (tcdm_scrub_uncorrectable_count_9_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_scrub_uncorrectable_count[9].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_scrub_uncorrectable_count[9].q ),
+    .qs     (tcdm_scrub_uncorrectable_count_9_qs)
+  );
+
+  // Subregister 10 of Multireg tcdm_scrub_uncorrectable_count
+  // R[tcdm_scrub_uncorrectable_count_10]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_scrub_uncorrectable_count_10 (
+    .re     (tcdm_scrub_uncorrectable_count_10_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_scrub_uncorrectable_count[10].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_scrub_uncorrectable_count[10].q ),
+    .qs     (tcdm_scrub_uncorrectable_count_10_qs)
+  );
+
+  // Subregister 11 of Multireg tcdm_scrub_uncorrectable_count
+  // R[tcdm_scrub_uncorrectable_count_11]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_scrub_uncorrectable_count_11 (
+    .re     (tcdm_scrub_uncorrectable_count_11_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_scrub_uncorrectable_count[11].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_scrub_uncorrectable_count[11].q ),
+    .qs     (tcdm_scrub_uncorrectable_count_11_qs)
+  );
+
+  // Subregister 12 of Multireg tcdm_scrub_uncorrectable_count
+  // R[tcdm_scrub_uncorrectable_count_12]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_scrub_uncorrectable_count_12 (
+    .re     (tcdm_scrub_uncorrectable_count_12_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_scrub_uncorrectable_count[12].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_scrub_uncorrectable_count[12].q ),
+    .qs     (tcdm_scrub_uncorrectable_count_12_qs)
+  );
+
+  // Subregister 13 of Multireg tcdm_scrub_uncorrectable_count
+  // R[tcdm_scrub_uncorrectable_count_13]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_scrub_uncorrectable_count_13 (
+    .re     (tcdm_scrub_uncorrectable_count_13_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_scrub_uncorrectable_count[13].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_scrub_uncorrectable_count[13].q ),
+    .qs     (tcdm_scrub_uncorrectable_count_13_qs)
+  );
+
+  // Subregister 14 of Multireg tcdm_scrub_uncorrectable_count
+  // R[tcdm_scrub_uncorrectable_count_14]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_scrub_uncorrectable_count_14 (
+    .re     (tcdm_scrub_uncorrectable_count_14_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_scrub_uncorrectable_count[14].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_scrub_uncorrectable_count[14].q ),
+    .qs     (tcdm_scrub_uncorrectable_count_14_qs)
+  );
+
+  // Subregister 15 of Multireg tcdm_scrub_uncorrectable_count
+  // R[tcdm_scrub_uncorrectable_count_15]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_scrub_uncorrectable_count_15 (
+    .re     (tcdm_scrub_uncorrectable_count_15_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_scrub_uncorrectable_count[15].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_scrub_uncorrectable_count[15].q ),
+    .qs     (tcdm_scrub_uncorrectable_count_15_qs)
+  );
+
+  // Subregister 16 of Multireg tcdm_scrub_uncorrectable_count
+  // R[tcdm_scrub_uncorrectable_count_16]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_scrub_uncorrectable_count_16 (
+    .re     (tcdm_scrub_uncorrectable_count_16_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_scrub_uncorrectable_count[16].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_scrub_uncorrectable_count[16].q ),
+    .qs     (tcdm_scrub_uncorrectable_count_16_qs)
+  );
+
+  // Subregister 17 of Multireg tcdm_scrub_uncorrectable_count
+  // R[tcdm_scrub_uncorrectable_count_17]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_scrub_uncorrectable_count_17 (
+    .re     (tcdm_scrub_uncorrectable_count_17_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_scrub_uncorrectable_count[17].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_scrub_uncorrectable_count[17].q ),
+    .qs     (tcdm_scrub_uncorrectable_count_17_qs)
+  );
+
+  // Subregister 18 of Multireg tcdm_scrub_uncorrectable_count
+  // R[tcdm_scrub_uncorrectable_count_18]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_scrub_uncorrectable_count_18 (
+    .re     (tcdm_scrub_uncorrectable_count_18_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_scrub_uncorrectable_count[18].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_scrub_uncorrectable_count[18].q ),
+    .qs     (tcdm_scrub_uncorrectable_count_18_qs)
+  );
+
+  // Subregister 19 of Multireg tcdm_scrub_uncorrectable_count
+  // R[tcdm_scrub_uncorrectable_count_19]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_scrub_uncorrectable_count_19 (
+    .re     (tcdm_scrub_uncorrectable_count_19_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_scrub_uncorrectable_count[19].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_scrub_uncorrectable_count[19].q ),
+    .qs     (tcdm_scrub_uncorrectable_count_19_qs)
+  );
+
+  // Subregister 20 of Multireg tcdm_scrub_uncorrectable_count
+  // R[tcdm_scrub_uncorrectable_count_20]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_scrub_uncorrectable_count_20 (
+    .re     (tcdm_scrub_uncorrectable_count_20_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_scrub_uncorrectable_count[20].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_scrub_uncorrectable_count[20].q ),
+    .qs     (tcdm_scrub_uncorrectable_count_20_qs)
+  );
+
+  // Subregister 21 of Multireg tcdm_scrub_uncorrectable_count
+  // R[tcdm_scrub_uncorrectable_count_21]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_scrub_uncorrectable_count_21 (
+    .re     (tcdm_scrub_uncorrectable_count_21_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_scrub_uncorrectable_count[21].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_scrub_uncorrectable_count[21].q ),
+    .qs     (tcdm_scrub_uncorrectable_count_21_qs)
+  );
+
+  // Subregister 22 of Multireg tcdm_scrub_uncorrectable_count
+  // R[tcdm_scrub_uncorrectable_count_22]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_scrub_uncorrectable_count_22 (
+    .re     (tcdm_scrub_uncorrectable_count_22_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_scrub_uncorrectable_count[22].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_scrub_uncorrectable_count[22].q ),
+    .qs     (tcdm_scrub_uncorrectable_count_22_qs)
+  );
+
+  // Subregister 23 of Multireg tcdm_scrub_uncorrectable_count
+  // R[tcdm_scrub_uncorrectable_count_23]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_scrub_uncorrectable_count_23 (
+    .re     (tcdm_scrub_uncorrectable_count_23_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_scrub_uncorrectable_count[23].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_scrub_uncorrectable_count[23].q ),
+    .qs     (tcdm_scrub_uncorrectable_count_23_qs)
+  );
+
+  // Subregister 24 of Multireg tcdm_scrub_uncorrectable_count
+  // R[tcdm_scrub_uncorrectable_count_24]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_scrub_uncorrectable_count_24 (
+    .re     (tcdm_scrub_uncorrectable_count_24_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_scrub_uncorrectable_count[24].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_scrub_uncorrectable_count[24].q ),
+    .qs     (tcdm_scrub_uncorrectable_count_24_qs)
+  );
+
+  // Subregister 25 of Multireg tcdm_scrub_uncorrectable_count
+  // R[tcdm_scrub_uncorrectable_count_25]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_scrub_uncorrectable_count_25 (
+    .re     (tcdm_scrub_uncorrectable_count_25_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_scrub_uncorrectable_count[25].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_scrub_uncorrectable_count[25].q ),
+    .qs     (tcdm_scrub_uncorrectable_count_25_qs)
+  );
+
+  // Subregister 26 of Multireg tcdm_scrub_uncorrectable_count
+  // R[tcdm_scrub_uncorrectable_count_26]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_scrub_uncorrectable_count_26 (
+    .re     (tcdm_scrub_uncorrectable_count_26_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_scrub_uncorrectable_count[26].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_scrub_uncorrectable_count[26].q ),
+    .qs     (tcdm_scrub_uncorrectable_count_26_qs)
+  );
+
+  // Subregister 27 of Multireg tcdm_scrub_uncorrectable_count
+  // R[tcdm_scrub_uncorrectable_count_27]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_scrub_uncorrectable_count_27 (
+    .re     (tcdm_scrub_uncorrectable_count_27_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_scrub_uncorrectable_count[27].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_scrub_uncorrectable_count[27].q ),
+    .qs     (tcdm_scrub_uncorrectable_count_27_qs)
+  );
+
+  // Subregister 28 of Multireg tcdm_scrub_uncorrectable_count
+  // R[tcdm_scrub_uncorrectable_count_28]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_scrub_uncorrectable_count_28 (
+    .re     (tcdm_scrub_uncorrectable_count_28_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_scrub_uncorrectable_count[28].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_scrub_uncorrectable_count[28].q ),
+    .qs     (tcdm_scrub_uncorrectable_count_28_qs)
+  );
+
+  // Subregister 29 of Multireg tcdm_scrub_uncorrectable_count
+  // R[tcdm_scrub_uncorrectable_count_29]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_scrub_uncorrectable_count_29 (
+    .re     (tcdm_scrub_uncorrectable_count_29_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_scrub_uncorrectable_count[29].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_scrub_uncorrectable_count[29].q ),
+    .qs     (tcdm_scrub_uncorrectable_count_29_qs)
+  );
+
+  // Subregister 30 of Multireg tcdm_scrub_uncorrectable_count
+  // R[tcdm_scrub_uncorrectable_count_30]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_scrub_uncorrectable_count_30 (
+    .re     (tcdm_scrub_uncorrectable_count_30_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_scrub_uncorrectable_count[30].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_scrub_uncorrectable_count[30].q ),
+    .qs     (tcdm_scrub_uncorrectable_count_30_qs)
+  );
+
+  // Subregister 31 of Multireg tcdm_scrub_uncorrectable_count
+  // R[tcdm_scrub_uncorrectable_count_31]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_scrub_uncorrectable_count_31 (
+    .re     (tcdm_scrub_uncorrectable_count_31_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_scrub_uncorrectable_count[31].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_scrub_uncorrectable_count[31].q ),
+    .qs     (tcdm_scrub_uncorrectable_count_31_qs)
+  );
+
+
+  // R[tcdm_interconnect_correctable_count]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_interconnect_correctable_count (
+    .re     (tcdm_interconnect_correctable_count_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_interconnect_correctable_count.d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_interconnect_correctable_count.q ),
+    .qs     (tcdm_interconnect_correctable_count_qs)
+  );
+
+
+  // R[tcdm_interconnect_uncorrectable_count]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_interconnect_uncorrectable_count (
+    .re     (tcdm_interconnect_uncorrectable_count_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_interconnect_uncorrectable_count.d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_interconnect_uncorrectable_count.q ),
+    .qs     (tcdm_interconnect_uncorrectable_count_qs)
+  );
+
+
+
+  // Subregister 0 of Multireg snitch_correctable_count
+  // R[snitch_correctable_count]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_snitch_correctable_count (
+    .re     (snitch_correctable_count_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.snitch_correctable_count[0].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.snitch_correctable_count[0].q ),
+    .qs     (snitch_correctable_count_qs)
+  );
+
+
+
+  // Subregister 0 of Multireg snitch_uncorrectable_count
+  // R[snitch_uncorrectable_count]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_snitch_uncorrectable_count (
+    .re     (snitch_uncorrectable_count_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.snitch_uncorrectable_count[0].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.snitch_uncorrectable_count[0].q ),
+    .qs     (snitch_uncorrectable_count_qs)
+  );
+
+
+
+  // Subregister 0 of Multireg fpu_sequencer_correctable_count
+  // R[fpu_sequencer_correctable_count]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_fpu_sequencer_correctable_count (
+    .re     (fpu_sequencer_correctable_count_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.fpu_sequencer_correctable_count[0].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.fpu_sequencer_correctable_count[0].q ),
+    .qs     (fpu_sequencer_correctable_count_qs)
+  );
+
+
+
+  // Subregister 0 of Multireg fpu_sequencer_uncorrectable_count
+  // R[fpu_sequencer_uncorrectable_count]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_fpu_sequencer_uncorrectable_count (
+    .re     (fpu_sequencer_uncorrectable_count_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.fpu_sequencer_uncorrectable_count[0].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.fpu_sequencer_uncorrectable_count[0].q ),
+    .qs     (fpu_sequencer_uncorrectable_count_qs)
+  );
+
+
+
+  // Subregister 0 of Multireg vfu_correctable_count
+  // R[vfu_correctable_count]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_vfu_correctable_count (
+    .re     (vfu_correctable_count_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.vfu_correctable_count[0].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.vfu_correctable_count[0].q ),
+    .qs     (vfu_correctable_count_qs)
+  );
+
+
+
+  // Subregister 0 of Multireg vfu_uncorrectable_count
+  // R[vfu_uncorrectable_count]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_vfu_uncorrectable_count (
+    .re     (vfu_uncorrectable_count_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.vfu_uncorrectable_count[0].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.vfu_uncorrectable_count[0].q ),
+    .qs     (vfu_uncorrectable_count_qs)
+  );
+
+
+
+  // Subregister 0 of Multireg quad_correctable_count
+  // R[quad_correctable_count_0]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_quad_correctable_count_0 (
+    .re     (quad_correctable_count_0_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.quad_correctable_count[0].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.quad_correctable_count[0].q ),
+    .qs     (quad_correctable_count_0_qs)
+  );
+
+  // Subregister 1 of Multireg quad_correctable_count
+  // R[quad_correctable_count_1]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_quad_correctable_count_1 (
+    .re     (quad_correctable_count_1_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.quad_correctable_count[1].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.quad_correctable_count[1].q ),
+    .qs     (quad_correctable_count_1_qs)
+  );
+
+  // Subregister 2 of Multireg quad_correctable_count
+  // R[quad_correctable_count_2]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_quad_correctable_count_2 (
+    .re     (quad_correctable_count_2_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.quad_correctable_count[2].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.quad_correctable_count[2].q ),
+    .qs     (quad_correctable_count_2_qs)
+  );
+
+  // Subregister 3 of Multireg quad_correctable_count
+  // R[quad_correctable_count_3]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_quad_correctable_count_3 (
+    .re     (quad_correctable_count_3_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.quad_correctable_count[3].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.quad_correctable_count[3].q ),
+    .qs     (quad_correctable_count_3_qs)
+  );
+
+
+
+  // Subregister 0 of Multireg quad_uncorrectable_count
+  // R[quad_uncorrectable_count_0]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_quad_uncorrectable_count_0 (
+    .re     (quad_uncorrectable_count_0_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.quad_uncorrectable_count[0].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.quad_uncorrectable_count[0].q ),
+    .qs     (quad_uncorrectable_count_0_qs)
+  );
+
+  // Subregister 1 of Multireg quad_uncorrectable_count
+  // R[quad_uncorrectable_count_1]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_quad_uncorrectable_count_1 (
+    .re     (quad_uncorrectable_count_1_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.quad_uncorrectable_count[1].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.quad_uncorrectable_count[1].q ),
+    .qs     (quad_uncorrectable_count_1_qs)
+  );
+
+  // Subregister 2 of Multireg quad_uncorrectable_count
+  // R[quad_uncorrectable_count_2]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_quad_uncorrectable_count_2 (
+    .re     (quad_uncorrectable_count_2_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.quad_uncorrectable_count[2].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.quad_uncorrectable_count[2].q ),
+    .qs     (quad_uncorrectable_count_2_qs)
+  );
+
+  // Subregister 3 of Multireg quad_uncorrectable_count
+  // R[quad_uncorrectable_count_3]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_quad_uncorrectable_count_3 (
+    .re     (quad_uncorrectable_count_3_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.quad_uncorrectable_count[3].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.quad_uncorrectable_count[3].q ),
+    .qs     (quad_uncorrectable_count_3_qs)
+  );
+
+
+  // R[icache_correctable_count]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_icache_correctable_count (
+    .re     (icache_correctable_count_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.icache_correctable_count.d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.icache_correctable_count.q ),
+    .qs     (icache_correctable_count_qs)
+  );
+
+
+  // R[icache_uncorrectable_count]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_icache_uncorrectable_count (
+    .re     (icache_uncorrectable_count_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.icache_uncorrectable_count.d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.icache_uncorrectable_count.q ),
+    .qs     (icache_uncorrectable_count_qs)
+  );
+
+
   // R[quad_cfg_array]: V(False)
 
-  prim_subreg #(
+  spatz_prim_subreg_tmr #(
     .DW      (32),
     .SWACCESS("RW"),
     .RESVAL  (32'h0)
   ) u_quad_cfg_array (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
+    .tmr_fault_o (subreg_tmr_fault[69]),
 
     // from register interface
     .we     (quad_cfg_array_we),
@@ -2390,6 +4952,8 @@ module spatz_cluster_peripheral_reg_top #(
   assign perf_counter_enable_1_retired_instr_1_we = addr_hit[1] & reg_we & !reg_error;
   assign perf_counter_enable_1_retired_instr_1_wd = reg_wdata[6];
 
+=======
+>>>>>>> 70c318db ([cluster_peripheral:] rebase to dora)
   assign perf_counter_enable_1_retired_load_1_we = addr_hit[1] & reg_we & !reg_error;
   assign perf_counter_enable_1_retired_load_1_wd = reg_wdata[7];
 
@@ -2703,3 +5267,5 @@ module spatz_cluster_peripheral_reg_top_intf
   );
   
 endmodule
+
+

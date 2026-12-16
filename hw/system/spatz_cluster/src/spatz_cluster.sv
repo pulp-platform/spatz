@@ -512,6 +512,8 @@ module spatz_cluster
   logic axi_interconnect_correctable_fault_any;
   logic axi_interconnect_uncorrectable_fault_any;
   logic core_axi_mux_fault;
+  // Cluster peripheral (regbus slave on the narrow AXI side) storage TMR
+  logic periph_tmr_fault;
   // OR of every ICache parity fault
   logic icache_parity_fault_any;
   // OR of every ICache TMR fault
@@ -905,7 +907,7 @@ module spatz_cluster
         .UnprotectedWidth (DataWidth),
         .ProtectedWidth   (TCDMProtDataWidth),
         .InputECC         (1),// 0: encode on input; 1: input is pre-encoded codeword
-        .NumRMWCuts       (0), // Number of cuts in the read-modify-write path
+        .NumRMWCuts       (1), // Number of cuts in the read-modify-write path
         .SimInit          ("zeros"), // ("zeros", "ones", "random", "none")
         .HwInitEnabled    (1'b1),
         .ByteWidth        (8)
@@ -1648,7 +1650,7 @@ module spatz_cluster
     .fault_o   (core_axi_mux_fault)
   );
 
-  assign axi_interconnect_correctable_fault_any   = core_axi_mux_fault;
+  assign axi_interconnect_correctable_fault_any   = core_axi_mux_fault | periph_tmr_fault;
   assign axi_interconnect_uncorrectable_fault_any = 1'b0;
 
   reqrsp_to_axi #(
@@ -1825,6 +1827,7 @@ module spatz_cluster
     .cluster_probe_o          (cluster_probe_o       ),
     .quad_cfg_array_o         (quad_cfg_array        ),
     .tcdm_init_o              (tcdm_init             ),
+    .tmr_fault_o              (periph_tmr_fault      ),
     .tcdm_init_busy_i         (|sram_init_busy       ),
     .tcdm_scrub_interval_o    (tcdm_scrub_interval   ),
     .perf_counter_o           (perf_counter          )

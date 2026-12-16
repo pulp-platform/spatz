@@ -28,6 +28,8 @@ module reqrsp_demux #(
     output req_t [NrPorts-1:0] mst_req_o,
     input  rsp_t [NrPorts-1:0] mst_rsp_i,
     output logic               fault_o
+    input  rsp_t [NrPorts-1:0] mst_rsp_i,
+    output logic                fault_o
 );
 
   logic [NrPorts-1:0] fwd;
@@ -81,6 +83,27 @@ module reqrsp_demux #(
   );
 
   assign fault_o = id_fifo_fault;
+  logic id_fifo_fault_o;
+  rel_fifo #(
+      .FallThrough (1'b0),
+      .DataWidth (NrPorts),
+      .Depth (RespDepth)
+    ) i_id_fifo (
+      .clk_i,
+      .rst_ni,
+      .flush_i (1'b0),
+      .testmode_i (1'b0),
+      .full_o (fifo_full),
+      .empty_o (fifo_empty),
+      .usage_o (),
+      .data_i (fifo_data),
+      .push_i (push_id_fifo),
+      .data_o (fwd),
+      .pop_i (pop_id_fifo),
+      .fault_o (id_fifo_fault_o)
+    );
+
+    assign fault_o = id_fifo_fault_o;
 
   // Response data routing.
   always_comb begin
