@@ -29,21 +29,21 @@ module spatz_scalar_sequencer
     input  logic             clk_i,
     input  logic             rst_ni,
     // Snitch interface
-    input  spatz_issue_req_t issue_req_i,
-    input  logic             issue_valid_i,
-    output logic             issue_ready_o,
-    output spatz_issue_rsp_t issue_rsp_o,
-    output spatz_rsp_t       resp_o,
-    output logic             resp_valid_o,
-    input  logic             resp_ready_i,
+    input  spatz_issue_req_t [2:0] issue_req_i,
+    input  logic             [2:0] issue_valid_i,
+    output logic             [2:0] issue_ready_o,
+    output spatz_issue_rsp_t [2:0] issue_rsp_o,
+    output spatz_rsp_t       [2:0] resp_o,
+    output logic             [2:0] resp_valid_o,
+    input  logic             [2:0] resp_ready_i,
     // Spatz interface
-    output spatz_issue_req_t issue_req_o,
-    output logic             issue_valid_o,
-    input  logic             issue_ready_i,
-    input  spatz_issue_rsp_t issue_rsp_i,
-    input  spatz_rsp_t       resp_i,
-    input  logic             resp_valid_i,
-    output logic             resp_ready_o,
+    output spatz_issue_req_t [2:0] issue_req_o,
+    output logic             [2:0] issue_valid_o,
+    input  logic             [2:0] issue_ready_i,
+    input  spatz_issue_rsp_t [2:0] issue_rsp_i,
+    input  spatz_rsp_t       [2:0] resp_i,
+    input  logic             [2:0] resp_valid_i,
+    output logic             [2:0] resp_ready_o,
     // Memory interface
 `ifdef MEMPOOL_SPATZ
     output logic             fp_lsu_mem_req_valid_o,
@@ -51,13 +51,14 @@ module spatz_scalar_sequencer
     input  logic             fp_lsu_mem_rsp_valid_i,
     output logic             fp_lsu_mem_rsp_ready_o,
 `endif
-    output dreq_t            fp_lsu_mem_req_o,
-    input  drsp_t            fp_lsu_mem_rsp_i,
-    output logic             fp_lsu_mem_finished_o,
-    output logic             fp_lsu_mem_str_finished_o,
+    output dreq_t            [2:0] fp_lsu_mem_req_o,
+    input  drsp_t            [2:0] fp_lsu_mem_rsp_i,
+    output logic             [2:0] fp_lsu_mem_finished_o,
+    output logic             [2:0] fp_lsu_mem_str_finished_o,
     // Spatz VLSU side channel
-    input  logic             spatz_mem_finished_i,
-    input  logic             spatz_mem_str_finished_i
+    input  logic             [2:0] spatz_mem_finished_i,
+    input  logic             [2:0] spatz_mem_str_finished_i,
+    output logic                   sequencer_correctable_fault_o
   );
 
 `include "common_cells/registers.svh"
@@ -72,19 +73,61 @@ module spatz_scalar_sequencer
 
   localparam int unsigned NrFPReg     = 32;
   localparam int unsigned FPRRegWidth = cf_math_pkg::idx_width(NrFPReg);
+  localparam int unsigned NrReadPorts  = 3;
+  localparam int unsigned NrWritePorts = 2;
+  localparam int unsigned DataAlign    = $clog2(FLEN/8);
+  localparam int unsigned LaqAddrWidth = (NumOutstandingLoads > 1) ? $clog2(NumOutstandingLoads) : 1;
+  localparam bit          NaNBox       = 1'b1;
+
+  typedef struct packed {
+    logic [4:0]           tag;
+    logic                 sign_ext;
+    logic [DataAlign-1:0] offset;
+    logic [1:0]           size;
+  } laq_t;
+
+  typedef struct packed {
+    logic [NrFPReg-1:0]             sb;
+    logic [2:0]                     acc_mem_cnt;
+    logic [2:0]                     acc_mem_str_cnt;
+    logic                           outstanding_store;
+    logic                           fp_move_a_full;
+    logic                           fp_move_b_full;
+    logic [$bits(spatz_rsp_t)-1:0]  fp_move_a_data;
+    logic [$bits(spatz_rsp_t)-1:0]  fp_move_b_data;
+    laq_t [NumOutstandingLoads-1:0] laq_mem;
+    logic [LaqAddrWidth-1:0]        laq_rptr;
+    logic [LaqAddrWidth-1:0]        laq_wptr;
+    logic [LaqAddrWidth:0]          laq_cnt;
+    logic [NumOutstandingLoads-1:0] mem_mem;
+    logic [LaqAddrWidth-1:0]        mem_rptr;
+    logic [LaqAddrWidth-1:0]        mem_wptr;
+    logic [LaqAddrWidth:0]          mem_cnt;
+  } seq_t;
+
+  seq_t       seq_d [3];
+  seq_t       seq_q [3];
+  seq_t       seq_v [3];
+  logic [2:0] seq_err;
+
+  logic [2:0][NrReadPorts-1:0][FPRRegWidth-1:0]  fpr_raddr_tmr;
+  logic [2:0][NrReadPorts-1:0][FLEN-1:0]         fpr_rdata_tmr;
+  logic [2:0][NrWritePorts-1:0][FPRRegWidth-1:0] fpr_waddr_tmr;
+  logic [2:0][NrWritePorts-1:0][FLEN-1:0]        fpr_wdata_tmr;
+  logic [2:0][NrWritePorts-1:0]                  fpr_we_tmr;
+  logic                                          fpr_fault;
+
+  for (genvar i = 0; i < 3; i++) begin : gen_tmr
 
   logic [FPRRegWidth-1:0] fd, fs1, fs2, fs3;
-  assign fd  = issue_req_i.data_op[7 + FPRRegWidth - 1:7];
-  assign fs1 = issue_req_i.data_op[15 + FPRRegWidth - 1:15];
-  assign fs2 = issue_req_i.data_op[20 + FPRRegWidth - 1:20];
-  assign fs3 = issue_req_i.data_op[27 + FPRRegWidth - 1:27];
+  assign fd  = issue_req_i[i].data_op[7 + FPRRegWidth - 1:7];
+  assign fs1 = issue_req_i[i].data_op[15 + FPRRegWidth - 1:15];
+  assign fs2 = issue_req_i[i].data_op[20 + FPRRegWidth - 1:20];
+  assign fs3 = issue_req_i[i].data_op[27 + FPRRegWidth - 1:27];
 
   /////////////////////
   //  Register File  //
   /////////////////////
-
-  localparam int unsigned NrReadPorts  = 3;
-  localparam int unsigned NrWritePorts = 2;
 
   logic [NrReadPorts-1:0][FPRRegWidth-1:0]  fpr_raddr;
   logic [NrReadPorts-1:0][FLEN-1:0]         fpr_rdata;
@@ -94,20 +137,11 @@ module spatz_scalar_sequencer
 
   assign fpr_raddr = {fs3, fs2, fs1};
 
-  snitch_regfile #(
-    .DATA_WIDTH    (FLEN        ),
-    .ADDR_WIDTH    (FPRRegWidth ),
-    .NR_READ_PORTS (NrReadPorts ),
-    .NR_WRITE_PORTS(NrWritePorts),
-    .ZERO_REG_ZERO (0           )
-  ) i_fpr (
-    .clk_i  (clk_i    ),
-    .raddr_i(fpr_raddr),
-    .rdata_o(fpr_rdata),
-    .waddr_i(fpr_waddr),
-    .wdata_i(fpr_wdata),
-    .we_i   (fpr_we   )
-  );
+  assign fpr_raddr_tmr[i] = fpr_raddr;
+  assign fpr_rdata        = fpr_rdata_tmr[i];
+  assign fpr_waddr_tmr[i] = fpr_waddr;
+  assign fpr_wdata_tmr[i] = fpr_wdata;
+  assign fpr_we_tmr[i]    = fpr_we;
 
   //////////////////
   //  Scoreboard  //
@@ -115,7 +149,8 @@ module spatz_scalar_sequencer
 
   // Scoreboard
   logic [NrFPReg-1:0] sb_d, sb_q;
-  `FF(sb_q, sb_d, '0)
+  assign sb_q        = seq_v[i].sb;
+  assign seq_d[i].sb = sb_d;
 
   // Are we using the registers?
   logic use_fs1, use_fs2, use_fs3, use_fd;
@@ -143,7 +178,7 @@ module spatz_scalar_sequencer
   logic lsu_stall;
   logic vlsu_stall;
   logic move_stall;
-  assign stall = lsu_stall || vlsu_stall || move_stall || !operands_available || (!is_local && !issue_ready_i);
+  assign stall = lsu_stall || vlsu_stall || move_stall || !operands_available || (!is_local && !issue_ready_i[i]);
 
   // Illegal instruction
   logic illegal_inst;
@@ -191,8 +226,8 @@ module spatz_scalar_sequencer
     // Not an illegal instruction
     illegal_inst = 1'b0;
 
-    if (issue_valid_i)
-      unique casez (issue_req_i.data_op)
+    if (issue_valid_i[i])
+      unique casez (issue_req_i[i].data_op)
         // Byte Precision Floating-Point
         riscv_instr::FADD_B,
         riscv_instr::FSUB_B,
@@ -218,11 +253,11 @@ module spatz_scalar_sequencer
         riscv_instr::FNMADD_B,
         riscv_instr::FCVT_B_H,
         riscv_instr::FCVT_H_B: begin
-          if (RVF && (!(issue_req_i.data_op inside {riscv_instr::FDIV_B, riscv_instr::FSQRT_B}) || FDivSqrt)) begin
-            use_fs1 = !(issue_req_i.data_op inside {riscv_instr::FCVT_B_W, riscv_instr::FCVT_B_WU});
-            use_fs2 = !(issue_req_i.data_op inside {riscv_instr::FCLASS_B});
-            use_fs3 = issue_req_i.data_op inside {riscv_instr::FMADD_B, riscv_instr::FMSUB_B, riscv_instr::FNMSUB_B, riscv_instr::FNMADD_B};
-            use_fd  = !(issue_req_i.data_op inside {riscv_instr::FCLASS_B, riscv_instr::FLE_B, riscv_instr::FLT_B, riscv_instr::FEQ_B, riscv_instr::FCVT_W_B, riscv_instr::FCVT_WU_B});
+          if (RVF && (!(issue_req_i[i].data_op inside {riscv_instr::FDIV_B, riscv_instr::FSQRT_B}) || FDivSqrt)) begin
+            use_fs1 = !(issue_req_i[i].data_op inside {riscv_instr::FCVT_B_W, riscv_instr::FCVT_B_WU});
+            use_fs2 = !(issue_req_i[i].data_op inside {riscv_instr::FCLASS_B});
+            use_fs3 = issue_req_i[i].data_op inside {riscv_instr::FMADD_B, riscv_instr::FMSUB_B, riscv_instr::FNMSUB_B, riscv_instr::FNMADD_B};
+            use_fd  = !(issue_req_i[i].data_op inside {riscv_instr::FCLASS_B, riscv_instr::FLE_B, riscv_instr::FLT_B, riscv_instr::FEQ_B, riscv_instr::FCVT_W_B, riscv_instr::FCVT_WU_B});
           end else begin
             illegal_inst = 1'b1;
           end
@@ -270,11 +305,11 @@ module spatz_scalar_sequencer
         riscv_instr::FNMADD_H,
         riscv_instr::FCVT_H_S,
         riscv_instr::FCVT_S_H: begin
-          if (RVF && (!(issue_req_i.data_op inside {riscv_instr::FDIV_H, riscv_instr::FSQRT_H}) || FDivSqrt)) begin
-            use_fs1 = !(issue_req_i.data_op inside {riscv_instr::FCVT_H_W, riscv_instr::FCVT_H_WU});
-            use_fs2 = !(issue_req_i.data_op inside {riscv_instr::FCLASS_H});
-            use_fs3 = issue_req_i.data_op inside {riscv_instr::FMADD_H, riscv_instr::FMSUB_H, riscv_instr::FNMSUB_H, riscv_instr::FNMADD_H};
-            use_fd  = !(issue_req_i.data_op inside {riscv_instr::FCLASS_H, riscv_instr::FLE_H, riscv_instr::FLT_H, riscv_instr::FEQ_H, riscv_instr::FCVT_W_H, riscv_instr::FCVT_WU_H});
+          if (RVF && (!(issue_req_i[i].data_op inside {riscv_instr::FDIV_H, riscv_instr::FSQRT_H}) || FDivSqrt)) begin
+            use_fs1 = !(issue_req_i[i].data_op inside {riscv_instr::FCVT_H_W, riscv_instr::FCVT_H_WU});
+            use_fs2 = !(issue_req_i[i].data_op inside {riscv_instr::FCLASS_H});
+            use_fs3 = issue_req_i[i].data_op inside {riscv_instr::FMADD_H, riscv_instr::FMSUB_H, riscv_instr::FNMSUB_H, riscv_instr::FNMADD_H};
+            use_fd  = !(issue_req_i[i].data_op inside {riscv_instr::FCLASS_H, riscv_instr::FLE_H, riscv_instr::FLT_H, riscv_instr::FEQ_H, riscv_instr::FCVT_W_H, riscv_instr::FCVT_WU_H});
           end else begin
             illegal_inst = 1'b1;
           end
@@ -322,11 +357,11 @@ module spatz_scalar_sequencer
         riscv_instr::FNMADD_S,
         riscv_instr::FCVT_S_D,
         riscv_instr::FCVT_D_S: begin
-          if (RVF && (!(issue_req_i.data_op inside {riscv_instr::FDIV_S, riscv_instr::FSQRT_S}) || FDivSqrt)) begin
-            use_fs1 = !(issue_req_i.data_op inside {riscv_instr::FCVT_S_W, riscv_instr::FCVT_S_WU});
-            use_fs2 = !(issue_req_i.data_op inside {riscv_instr::FCLASS_S});
-            use_fs3 = issue_req_i.data_op inside {riscv_instr::FMADD_S, riscv_instr::FMSUB_S, riscv_instr::FNMSUB_S, riscv_instr::FNMADD_S};
-            use_fd  = !(issue_req_i.data_op inside {riscv_instr::FCLASS_S, riscv_instr::FLE_S, riscv_instr::FLT_S, riscv_instr::FEQ_S, riscv_instr::FCVT_W_S, riscv_instr::FCVT_WU_S});
+          if (RVF && (!(issue_req_i[i].data_op inside {riscv_instr::FDIV_S, riscv_instr::FSQRT_S}) || FDivSqrt)) begin
+            use_fs1 = !(issue_req_i[i].data_op inside {riscv_instr::FCVT_S_W, riscv_instr::FCVT_S_WU});
+            use_fs2 = !(issue_req_i[i].data_op inside {riscv_instr::FCLASS_S});
+            use_fs3 = issue_req_i[i].data_op inside {riscv_instr::FMADD_S, riscv_instr::FMSUB_S, riscv_instr::FNMSUB_S, riscv_instr::FNMADD_S};
+            use_fd  = !(issue_req_i[i].data_op inside {riscv_instr::FCLASS_S, riscv_instr::FLE_S, riscv_instr::FLT_S, riscv_instr::FEQ_S, riscv_instr::FCVT_W_S, riscv_instr::FCVT_WU_S});
           end else begin
             illegal_inst = 1'b1;
           end
@@ -372,11 +407,11 @@ module spatz_scalar_sequencer
         riscv_instr::FMSUB_D,
         riscv_instr::FNMSUB_D,
         riscv_instr::FNMADD_D: begin
-          if (RVD && (!(issue_req_i.data_op inside {riscv_instr::FDIV_D, riscv_instr::FSQRT_D}) || FDivSqrt)) begin
-            use_fs1 = !(issue_req_i.data_op inside {riscv_instr::FCVT_D_W, riscv_instr::FCVT_D_WU});
+          if (RVD && (!(issue_req_i[i].data_op inside {riscv_instr::FDIV_D, riscv_instr::FSQRT_D}) || FDivSqrt)) begin
+            use_fs1 = !(issue_req_i[i].data_op inside {riscv_instr::FCVT_D_W, riscv_instr::FCVT_D_WU});
             use_fs2 = 1'b1;
-            use_fs3 = issue_req_i.data_op inside {riscv_instr::FMADD_D, riscv_instr::FMSUB_D, riscv_instr::FNMSUB_D, riscv_instr::FNMADD_D};
-            use_fd  = !(issue_req_i.data_op inside {riscv_instr::FCLASS_D, riscv_instr::FLE_D, riscv_instr::FLT_D, riscv_instr::FEQ_D, riscv_instr::FCVT_W_D, riscv_instr::FCVT_WU_D});
+            use_fs3 = issue_req_i[i].data_op inside {riscv_instr::FMADD_D, riscv_instr::FMSUB_D, riscv_instr::FNMSUB_D, riscv_instr::FNMADD_D};
+            use_fd  = !(issue_req_i[i].data_op inside {riscv_instr::FCLASS_D, riscv_instr::FLE_D, riscv_instr::FLT_D, riscv_instr::FEQ_D, riscv_instr::FCVT_W_D, riscv_instr::FCVT_WU_D});
           end else begin
             illegal_inst = 1'b1;
           end
@@ -388,7 +423,7 @@ module spatz_scalar_sequencer
         riscv_instr::FLW,
         riscv_instr::FLD: begin
           use_fd = 1'b1;
-          casez (issue_req_i.data_op)
+          casez (issue_req_i[i].data_op)
             riscv_instr::FLB: ls_size          = Byte;
             riscv_instr::FLH: ls_size          = HalfWord;
             riscv_instr::FLW: ls_size          = Word;
@@ -396,14 +431,14 @@ module spatz_scalar_sequencer
             default:;
           endcase
           is_load      = 1'b1;
-          illegal_inst = !RVD && issue_req_i.data_op inside {riscv_instr::FLD};
+          illegal_inst = !RVD && issue_req_i[i].data_op inside {riscv_instr::FLD};
         end
         riscv_instr::FSB,
         riscv_instr::FSH,
         riscv_instr::FSW,
         riscv_instr::FSD: begin
           use_fs2 = 1'b1;
-          casez (issue_req_i.data_op)
+          casez (issue_req_i[i].data_op)
             riscv_instr::FSB: ls_size          = Byte;
             riscv_instr::FSH: ls_size          = HalfWord;
             riscv_instr::FSW: ls_size          = Word;
@@ -411,7 +446,7 @@ module spatz_scalar_sequencer
             default:;
           endcase
           is_store     = 1'b1;
-          illegal_inst = !RVD && issue_req_i.data_op inside {riscv_instr::FSD};
+          illegal_inst = !RVD && issue_req_i[i].data_op inside {riscv_instr::FSD};
         end
 
         // Vector instructions with FP scalar operand
@@ -478,26 +513,26 @@ module spatz_scalar_sequencer
 
   always_comb begin
     // By default, forward instructions to Spatz
-    issue_req_o   = issue_req_i;
-    issue_valid_o = issue_valid_i && !stall && !is_local;
-    issue_ready_o = (is_local && !stall) || (!is_local && issue_ready_i && !stall);
+    issue_req_o[i]   = issue_req_i[i];
+    issue_valid_o[i] = issue_valid_i[i] && !stall && !is_local;
+    issue_ready_o[i] = (is_local && !stall) || (!is_local && issue_ready_i[i] && !stall);
 
     // Replace integer operands with FP operands, if needed
     if (use_fs1)
-      issue_req_o.data_arga = fpr_rdata[0];
+      issue_req_o[i].data_arga = fpr_rdata[0];
     if (use_fs2)
-      issue_req_o.data_argb = fpr_rdata[1];
+      issue_req_o[i].data_argb = fpr_rdata[1];
     if (use_fs3)
-      issue_req_o.data_argc = fpr_rdata[2];
+      issue_req_o[i].data_argc = fpr_rdata[2];
 
     // Does this instruction write to the FPR?
-    issue_req_o.id[5] = use_fd;
+    issue_req_o[i].id[5] = use_fd;
 
     // Forward the response back to Snitch
     if (!is_local)
-      issue_rsp_o = issue_rsp_i;
+      issue_rsp_o[i] = issue_rsp_i[i];
     else
-      issue_rsp_o = spatz_issue_rsp_t'{
+      issue_rsp_o[i] = spatz_issue_rsp_t'{
         accept   : use_rd,
         writeback: use_rd,
         loadstore: is_load | is_store,
@@ -535,65 +570,144 @@ module spatz_scalar_sequencer
   logic                 mem_perror;
   logic [IdWidth-1:0]   mem_pid;
 
-  snitch_lsu #(
-    .NaNBox             (1                  ),
-    .dreq_t             (dreq_t             ),
-    .drsp_t             (drsp_t             ),
-    .DataWidth          (FLEN               ),
-    .NumOutstandingMem  (NumOutstandingLoads),
-    .NumOutstandingLoads(NumOutstandingLoads)
-  ) i_fp_lsu (
-    .clk_i        (clk_i           ),
-    .rst_i        (~rst_ni         ),
-    // Request interface
-    .lsu_qtag_i   (fp_lsu_qtag     ),
-    .lsu_qwrite_i (fp_lsu_qwrite   ),
-    .lsu_qsigned_i(fp_lsu_qsigned  ),
-    .lsu_qaddr_i  (fp_lsu_qaddr    ),
-    .lsu_qdata_i  (fp_lsu_qdata    ),
-    .lsu_qsize_i  (fp_lsu_qsize    ),
-    .lsu_qamo_i   (fp_lsu_qamo     ),
-    .lsu_qvalid_i (fp_lsu_qvalid   ),
-    .lsu_qready_o (fp_lsu_qready   ),
-    // Response interface
-    .lsu_pdata_o  (fp_lsu_pdata    ),
-    .lsu_ptag_o   (fp_lsu_ptag     ),
-    .lsu_perror_o (/* Unused */    ),
-    .lsu_pvalid_o (fp_lsu_pvalid   ),
-    .lsu_pready_i (fp_lsu_pready   ),
-    .lsu_empty_o  (                ),
-    // Memory interface
-`ifdef MEMPOOL_SPATZ
-    .data_qaddr_o (mem_qaddr              ),
-    .data_qwrite_o(mem_qwrite             ),
-    .data_qamo_o  (/* Unused */           ),
-    .data_qdata_o (mem_qdata              ),
-    .data_qstrb_o (mem_qstrb              ),
-    .data_qid_o   (mem_qid                ),
-    .data_qvalid_o(fp_lsu_mem_req_valid_o ),
-    .data_qready_i(fp_lsu_mem_req_ready_i ),
-    .data_pdata_i (mem_pdata              ),
-    .data_perror_i(mem_perror             ),
-    .data_pid_i   (mem_pid                ),
-    .data_pvalid_i(fp_lsu_mem_rsp_valid_i ),
-    .data_pready_o(fp_lsu_mem_rsp_ready_o )
-`else
-    .data_req_o   (fp_lsu_mem_req_o),
-    .data_rsp_i   (fp_lsu_mem_rsp_i)
-`endif
-  );
+  laq_t                           laq_in, laq_out;
+  laq_t [NumOutstandingLoads-1:0] laq_mem_d;
+  logic [LaqAddrWidth-1:0]        laq_rptr_d, laq_wptr_d, mem_rptr_d, mem_wptr_d;
+  logic [LaqAddrWidth:0]          laq_cnt_d, mem_cnt_d;
+  logic [NumOutstandingLoads-1:0] mem_mem_d;
+  logic                           laq_full, laq_empty, laq_push, laq_pop;
+  logic                           mem_full, mem_empty, mem_push, mem_pop, mem_out;
+  logic [63:0]                    ld_result, lsu_qdata, data_qdata, shifted_data;
+
+  assign laq_full  = (seq_v[i].laq_cnt == NumOutstandingLoads[LaqAddrWidth:0]);
+  assign laq_empty = (seq_v[i].laq_cnt == '0);
+  assign laq_out   = seq_v[i].laq_mem[seq_v[i].laq_rptr];
+  assign laq_pop   = fp_lsu_mem_rsp_i[i].p_valid & fp_lsu_mem_req_o[i].p_ready & ~mem_out;
+  assign mem_full  = (seq_v[i].mem_cnt == NumOutstandingLoads[LaqAddrWidth:0]);
+  assign mem_empty = (seq_v[i].mem_cnt == '0);
+  assign mem_out   = seq_v[i].mem_mem[seq_v[i].mem_rptr];
+  assign mem_push  = fp_lsu_mem_req_o[i].q_valid & fp_lsu_mem_rsp_i[i].q_ready;
+  assign mem_pop   = fp_lsu_mem_rsp_i[i].p_valid & fp_lsu_mem_req_o[i].p_ready;
+
+  always_comb begin
+    laq_mem_d  = seq_v[i].laq_mem;
+    laq_rptr_d = seq_v[i].laq_rptr;
+    laq_wptr_d = seq_v[i].laq_wptr;
+    laq_cnt_d  = seq_v[i].laq_cnt;
+    if (laq_push && !laq_full) begin
+      laq_mem_d[seq_v[i].laq_wptr] = laq_in;
+      laq_wptr_d = (seq_v[i].laq_wptr == LaqAddrWidth'(NumOutstandingLoads - 1)) ? '0 : seq_v[i].laq_wptr + 1'b1;
+      laq_cnt_d  = seq_v[i].laq_cnt + 1'b1;
+    end
+    if (laq_pop && !laq_empty) begin
+      laq_rptr_d = (seq_v[i].laq_rptr == LaqAddrWidth'(NumOutstandingLoads - 1)) ? '0 : seq_v[i].laq_rptr + 1'b1;
+      laq_cnt_d  = seq_v[i].laq_cnt - 1'b1;
+    end
+    if (laq_push && laq_pop && !laq_full && !laq_empty)
+      laq_cnt_d = seq_v[i].laq_cnt;
+  end
+
+  always_comb begin
+    mem_mem_d  = seq_v[i].mem_mem;
+    mem_rptr_d = seq_v[i].mem_rptr;
+    mem_wptr_d = seq_v[i].mem_wptr;
+    mem_cnt_d  = seq_v[i].mem_cnt;
+    if (mem_push && !mem_full) begin
+      mem_mem_d[seq_v[i].mem_wptr] = fp_lsu_qwrite;
+      mem_wptr_d = (seq_v[i].mem_wptr == LaqAddrWidth'(NumOutstandingLoads - 1)) ? '0 : seq_v[i].mem_wptr + 1'b1;
+      mem_cnt_d  = seq_v[i].mem_cnt + 1'b1;
+    end
+    if (mem_pop && !mem_empty) begin
+      mem_rptr_d = (seq_v[i].mem_rptr == LaqAddrWidth'(NumOutstandingLoads - 1)) ? '0 : seq_v[i].mem_rptr + 1'b1;
+      mem_cnt_d  = seq_v[i].mem_cnt - 1'b1;
+    end
+    if (mem_push && mem_pop && !mem_full && !mem_empty)
+      mem_cnt_d = seq_v[i].mem_cnt;
+  end
+
+  assign seq_d[i].laq_mem  = laq_mem_d;
+  assign seq_d[i].laq_rptr = laq_rptr_d;
+  assign seq_d[i].laq_wptr = laq_wptr_d;
+  assign seq_d[i].laq_cnt  = laq_cnt_d;
+  assign seq_d[i].mem_mem  = mem_mem_d;
+  assign seq_d[i].mem_rptr = mem_rptr_d;
+  assign seq_d[i].mem_wptr = mem_wptr_d;
+  assign seq_d[i].mem_cnt  = mem_cnt_d;
+
+  assign laq_in = '{
+    tag:      fp_lsu_qtag,
+    sign_ext: fp_lsu_qsigned,
+    offset:   fp_lsu_qaddr[DataAlign-1:0],
+    size:     fp_lsu_qsize
+  };
+
+  assign fp_lsu_mem_req_o[i].q_valid = fp_lsu_qvalid & (fp_lsu_qwrite | ~laq_full) & ~mem_full;
+  assign fp_lsu_mem_req_o[i].q.write = fp_lsu_qwrite;
+  assign fp_lsu_mem_req_o[i].q.addr  = fp_lsu_qaddr;
+  assign fp_lsu_mem_req_o[i].q.amo   = fp_lsu_qamo;
+  assign fp_lsu_mem_req_o[i].q.size  = fp_lsu_qsize;
+
+  always_comb begin
+    unique case (fp_lsu_qsize)
+      2'b00: fp_lsu_mem_req_o[i].q.strb = ('b1 << fp_lsu_qaddr[DataAlign-1:0]);
+      2'b01: fp_lsu_mem_req_o[i].q.strb = ('b11 << fp_lsu_qaddr[DataAlign-1:0]);
+      2'b10: fp_lsu_mem_req_o[i].q.strb = ('b1111 << fp_lsu_qaddr[DataAlign-1:0]);
+      2'b11: fp_lsu_mem_req_o[i].q.strb = '1;
+      default: fp_lsu_mem_req_o[i].q.strb = '0;
+    endcase
+  end
+
+  /* verilator lint_off WIDTH */
+  assign lsu_qdata = $unsigned(fp_lsu_qdata);
+  always_comb begin
+    unique case (3'(fp_lsu_qaddr[DataAlign-1:0]))
+      3'b000: data_qdata = lsu_qdata;
+      3'b001: data_qdata = {lsu_qdata[55:0], lsu_qdata[63:56]};
+      3'b010: data_qdata = {lsu_qdata[47:0], lsu_qdata[63:48]};
+      3'b011: data_qdata = {lsu_qdata[39:0], lsu_qdata[63:40]};
+      3'b100: data_qdata = {lsu_qdata[31:0], lsu_qdata[63:32]};
+      3'b101: data_qdata = {lsu_qdata[23:0], lsu_qdata[63:24]};
+      3'b110: data_qdata = {lsu_qdata[15:0], lsu_qdata[63:16]};
+      3'b111: data_qdata = {lsu_qdata[7:0],  lsu_qdata[63:8]};
+      default: data_qdata = lsu_qdata;
+    endcase
+  end
+  assign fp_lsu_mem_req_o[i].q.data = data_qdata[FLEN-1:0];
+  /* verilator lint_on WIDTH */
+
+  assign fp_lsu_qready = ~(fp_lsu_mem_req_o[i].q_valid & ~fp_lsu_mem_rsp_i[i].q_ready)
+                       & (fp_lsu_qwrite | ~laq_full) & ~mem_full;
+  assign laq_push = ~fp_lsu_qwrite & fp_lsu_mem_rsp_i[i].q_ready & fp_lsu_mem_req_o[i].q_valid & ~laq_full;
+
+  assign shifted_data = fp_lsu_mem_rsp_i[i].p.data >> {laq_out.offset, 3'b000};
+  always_comb begin
+    unique case (laq_out.size)
+      2'b00: ld_result = {{56{(shifted_data[7] | NaNBox) & laq_out.sign_ext}}, shifted_data[7:0]};
+      2'b01: ld_result = {{48{(shifted_data[15] | NaNBox) & laq_out.sign_ext}}, shifted_data[15:0]};
+      2'b10: ld_result = {{32{(shifted_data[31] | NaNBox) & laq_out.sign_ext}}, shifted_data[31:0]};
+      2'b11: ld_result = shifted_data;
+      default: ld_result = shifted_data;
+    endcase
+  end
+
+  assign fp_lsu_pdata  = ld_result[FLEN-1:0];
+  assign fp_lsu_ptag   = laq_out.tag;
+  assign fp_lsu_pvalid = fp_lsu_mem_rsp_i[i].p_valid & ~mem_out;
+  assign fp_lsu_mem_req_o[i].p_ready = fp_lsu_pready | mem_out;
 
   // Number of memory operations in the accelerator
   logic [2:0] acc_mem_cnt_q, acc_mem_cnt_d;
-  `FFARN(acc_mem_cnt_q, acc_mem_cnt_d, '0, clk_i, rst_ni)
+  assign acc_mem_cnt_q        = seq_v[i].acc_mem_cnt;
+  assign seq_d[i].acc_mem_cnt = acc_mem_cnt_d;
 
   // Number of store operations in the accelerator
   logic [2:0] acc_mem_str_cnt_q, acc_mem_str_cnt_d;
-  `FFARN(acc_mem_str_cnt_q, acc_mem_str_cnt_d, '0, clk_i, rst_ni)
+  assign acc_mem_str_cnt_q        = seq_v[i].acc_mem_str_cnt;
+  assign seq_d[i].acc_mem_str_cnt = acc_mem_str_cnt_d;
 
   // Is the current instruction a vector load?
   logic is_vector_load;
-  assign is_vector_load = issue_req_i.data_op inside
+  assign is_vector_load = issue_req_i[i].data_op inside
     {riscv_instr::VLE8_V, riscv_instr::VLE16_V, riscv_instr::VLE32_V, riscv_instr::VLE64_V,
     riscv_instr::VLX8_V, riscv_instr::VLX16_V, riscv_instr::VLX32_V, riscv_instr::VLX64_V,
     riscv_instr::VLSE8_V, riscv_instr::VLSE16_V, riscv_instr::VLSE32_V, riscv_instr::VLSE64_V,
@@ -602,7 +716,7 @@ module spatz_scalar_sequencer
 
   // Is the current instruction a vector store?
   logic is_vector_store;
-  assign is_vector_store = issue_req_i.data_op inside
+  assign is_vector_store = issue_req_i[i].data_op inside
     {riscv_instr::VSE8_V, riscv_instr::VSE16_V, riscv_instr::VSE32_V, riscv_instr::VSE64_V,
     riscv_instr::VSSE8_V, riscv_instr::VSSE16_V, riscv_instr::VSSE32_V, riscv_instr::VSSE64_V,
     riscv_instr::VSOXEI8_V, riscv_instr::VSOXEI16_V, riscv_instr::VSOXEI32_V, riscv_instr::VSOXEI64_V,
@@ -618,9 +732,9 @@ module spatz_scalar_sequencer
     fp_lsu_qsigned = 1'b0;
     // lsu in mempool-snitch will write to argb
 `ifdef MEMPOOL_SPATZ
-    fp_lsu_qaddr   = issue_req_i.data_argb;
+    fp_lsu_qaddr   = issue_req_i[i].data_argb;
 `else
-    fp_lsu_qaddr   = issue_req_i.data_argc;
+    fp_lsu_qaddr   = issue_req_i[i].data_argc;
 `endif
     fp_lsu_qdata   = fpr_rdata[1];
     fp_lsu_qsize   = ls_size;
@@ -651,14 +765,14 @@ module spatz_scalar_sequencer
     mem_pid    = fp_lsu_mem_rsp_i.id;
 `endif
 
-    if ((is_vector_load || is_vector_store) && issue_ready_i && issue_valid_o)
+    if ((is_vector_load || is_vector_store) && issue_ready_i[i] && issue_valid_o[i])
       acc_mem_cnt_d += 1;
-    if (spatz_mem_finished_i)
+    if (spatz_mem_finished_i[i])
       acc_mem_cnt_d -= 1;
 
-    if (is_vector_store && issue_ready_i && issue_valid_o)
+    if (is_vector_store && issue_ready_i[i] && issue_valid_o[i])
       acc_mem_str_cnt_d += 1;
-    if (spatz_mem_finished_i && spatz_mem_str_finished_i)
+    if (spatz_mem_finished_i[i] && spatz_mem_str_finished_i[i])
       acc_mem_str_cnt_d -= 1;
   end
 
@@ -674,29 +788,27 @@ module spatz_scalar_sequencer
   logic       fp_move_result_valid_o;
   logic       fp_move_result_ready_i;
 
-  rel_spill_register #(
-    .TmrHandshake(1'b0),
-    .T(spatz_rsp_t)
-  ) i_fp_move_register (
-    .clk_i     (clk_i                 ),
-    .rst_ni    (rst_ni                ),
-    .data_i    (fp_move_result_i      ),
-    .valid_i   (fp_move_result_valid_i),
-    .ready_o   (fp_move_result_ready_o),
-    .data_o    (fp_move_result_o      ),
-    .valid_o   (fp_move_result_valid_o),
-    .ready_i   (fp_move_result_ready_i),
-    .err_o            (),
-    .data_corrector_o (),
-    .data_corrected_i ('0)
-  );
+  logic fp_move_a_fill, fp_move_a_drain, fp_move_b_fill, fp_move_b_drain;
+
+  assign fp_move_result_ready_o  = !seq_v[i].fp_move_a_full || !seq_v[i].fp_move_b_full;
+  assign fp_move_result_valid_o  = seq_v[i].fp_move_a_full | seq_v[i].fp_move_b_full;
+  assign fp_move_result_o        = seq_v[i].fp_move_b_full ? seq_v[i].fp_move_b_data : seq_v[i].fp_move_a_data;
+  assign fp_move_a_fill          = fp_move_result_valid_i && fp_move_result_ready_o;
+  assign fp_move_a_drain         = seq_v[i].fp_move_a_full && !seq_v[i].fp_move_b_full;
+  assign fp_move_b_fill          = fp_move_a_drain && !fp_move_result_ready_i;
+  assign fp_move_b_drain         = seq_v[i].fp_move_b_full && fp_move_result_ready_i;
+  assign seq_d[i].fp_move_a_full = (fp_move_a_fill || fp_move_a_drain) ? fp_move_a_fill : seq_v[i].fp_move_a_full;
+  assign seq_d[i].fp_move_b_full = (fp_move_b_fill || fp_move_b_drain) ? fp_move_b_fill : seq_v[i].fp_move_b_full;
+  assign seq_d[i].fp_move_a_data = fp_move_a_fill ? fp_move_result_i : seq_v[i].fp_move_a_data;
+  assign seq_d[i].fp_move_b_data = fp_move_b_fill ? seq_v[i].fp_move_a_data : seq_v[i].fp_move_b_data;
 
   //////////////
   //  Retire  //
   //////////////
 
   logic outstanding_store_q, outstanding_store_d;
-  `FF(outstanding_store_q, outstanding_store_d, 1'b0)
+  assign outstanding_store_q        = seq_v[i].outstanding_store;
+  assign seq_d[i].outstanding_store = outstanding_store_d;
 
   always_comb begin
     // We are not retiring anything, by default
@@ -715,13 +827,13 @@ module spatz_scalar_sequencer
     outstanding_store_d = 1'b0;
 
     // Do not forward results to Snitch
-    resp_o       = '0;
-    resp_valid_o = 1'b0;
-    resp_ready_o = 1'b0;
+    resp_o[i]       = '0;
+    resp_valid_o[i] = 1'b0;
+    resp_ready_o[i] = 1'b0;
 
     // Did we just finished writing something?
-    fp_lsu_mem_finished_o     = outstanding_store_q || (fp_lsu_qwrite && fp_lsu_qvalid && fp_lsu_qready);
-    fp_lsu_mem_str_finished_o = outstanding_store_q || (fp_lsu_qwrite && fp_lsu_qvalid && fp_lsu_qready);
+    fp_lsu_mem_finished_o[i]     = outstanding_store_q || (fp_lsu_qwrite && fp_lsu_qvalid && fp_lsu_qready);
+    fp_lsu_mem_str_finished_o[i] = outstanding_store_q || (fp_lsu_qwrite && fp_lsu_qvalid && fp_lsu_qready);
 
     // Was there already a store committing in this cycle?
     outstanding_store_d = outstanding_store_q && (fp_lsu_qwrite && fp_lsu_qvalid && fp_lsu_qready);
@@ -730,7 +842,7 @@ module spatz_scalar_sequencer
     move_stall = is_move && use_rd && !fp_move_result_ready_o;
     if (is_move && use_rd && operands_available) begin
       fp_move_result_i = spatz_rsp_t'{
-        id     : issue_req_i.id,
+        id     : issue_req_i[i].id,
         data   : fpr_rdata[0],
         default: '0
       };
@@ -738,25 +850,25 @@ module spatz_scalar_sequencer
     end
 
     // Commit a Spatz result to Snitch
-    if (resp_valid_i && !resp_i.id[5]) begin
-      resp_o       = resp_i;
-      resp_valid_o = resp_valid_i;
-      resp_ready_o = resp_ready_i;
+    if (resp_valid_i[i] && !resp_i[i].id[5]) begin
+      resp_o[i]       = resp_i[i];
+      resp_valid_o[i] = resp_valid_i[i];
+      resp_ready_o[i] = resp_ready_i[i];
     end
     // Commit a Spatz result to the FPR
-    else if (resp_valid_i && resp_i.id[5]) begin
-      resp_ready_o = 1'b1;
+    else if (resp_valid_i[i] && resp_i[i].id[5]) begin
+      resp_ready_o[i] = 1'b1;
       retire[0]    = 1'b1;
 
-      fpr_wdata[0] = resp_i.data;
-      fpr_waddr[0] = resp_i.id[4:0];
+      fpr_wdata[0] = resp_i[i].data;
+      fpr_waddr[0] = resp_i[i].id[4:0];
       fpr_we[0]    = 1'b1;
     end
     // Commit a move result
     else if (fp_move_result_valid_o) begin
-      resp_o                 = fp_move_result_o;
-      resp_valid_o           = fp_move_result_valid_o;
-      fp_move_result_ready_i = resp_ready_i;
+      resp_o[i]                 = fp_move_result_o;
+      resp_valid_o[i]           = fp_move_result_valid_o;
+      fp_move_result_ready_i = resp_ready_i[i];
     end
 
     // Commit a FP LSU response
@@ -769,17 +881,17 @@ module spatz_scalar_sequencer
       fpr_we[1]    = 1'b1;
 
       // Was there a store being acknowledged in this cycle?
-      outstanding_store_d = fp_lsu_mem_str_finished_o;
+      outstanding_store_d = fp_lsu_mem_str_finished_o[i];
 
       // Finished a load
-      fp_lsu_mem_finished_o     = 1'b1;
-      fp_lsu_mem_str_finished_o = 1'b0;
+      fp_lsu_mem_finished_o[i]     = 1'b1;
+      fp_lsu_mem_str_finished_o[i] = 1'b0;
 
       move_stall = is_move && use_fd;
     end
     // Commit moves to the RF
     else if (is_move && use_fd && !stall) begin
-      fpr_wdata[1] = issue_req_i.data_arga;
+      fpr_wdata[1] = issue_req_i[i].data_arga;
       fpr_waddr[1] = fd;
       fpr_we[1]    = 1'b1;
     end
@@ -794,5 +906,49 @@ module spatz_scalar_sequencer
 
   `ASSERT(MemoryStoreOperationCounterRollover,
     acc_mem_str_cnt_q == '0 |=> acc_mem_str_cnt_q != '1, clk_i, !rst_ni)
+
+  `FF(seq_q[i], seq_d[i], '0)
+
+  bitwise_TMR_voter_fail #(
+    .DataWidth($bits(seq_t)),
+    .VoterType(1           )
+  ) i_seq_voter (
+    .a_i             (seq_q[0]  ),
+    .b_i             (seq_q[1]  ),
+    .c_i             (seq_q[2]  ),
+    .majority_o      (seq_v[i]  ),
+    .fault_detected_o(seq_err[i])
+  );
+
+  end : gen_tmr
+
+  snitch_regfileTMR #(
+    .DATA_WIDTH    (FLEN        ),
+    .ADDR_WIDTH    (FPRRegWidth ),
+    .NR_READ_PORTS (NrReadPorts ),
+    .NR_WRITE_PORTS(NrWritePorts),
+    .ZERO_REG_ZERO (0           )
+  ) i_fpr (
+    .clk_i                     (clk_i           ),
+    .rst_ni                    (rst_ni          ),
+    .raddr_iA                  (fpr_raddr_tmr[0]),
+    .raddr_iB                  (fpr_raddr_tmr[1]),
+    .raddr_iC                  (fpr_raddr_tmr[2]),
+    .rdata_oA                  (fpr_rdata_tmr[0]),
+    .rdata_oB                  (fpr_rdata_tmr[1]),
+    .rdata_oC                  (fpr_rdata_tmr[2]),
+    .waddr_iA                  (fpr_waddr_tmr[0]),
+    .waddr_iB                  (fpr_waddr_tmr[1]),
+    .waddr_iC                  (fpr_waddr_tmr[2]),
+    .wdata_iA                  (fpr_wdata_tmr[0]),
+    .wdata_iB                  (fpr_wdata_tmr[1]),
+    .wdata_iC                  (fpr_wdata_tmr[2]),
+    .we_iA                     (fpr_we_tmr[0]   ),
+    .we_iB                     (fpr_we_tmr[1]   ),
+    .we_iC                     (fpr_we_tmr[2]   ),
+    .snitch_regfile_tmr_fault_o(fpr_fault       )
+  );
+
+  assign sequencer_correctable_fault_o = (|seq_err) | fpr_fault;
 
 endmodule: spatz_scalar_sequencer
