@@ -2204,20 +2204,60 @@ module spatz_fpu_shadow_checker
     end
   end
 
-  // Replay marker, same scheme: expected value = bypass_risk_o of the accepted word.
-  logic replay_q [2**IdWidth];
+  // Replay marker: its expected value is bypass_risk_o of each accepted WORD,
+  // not of the instruction. One instruction id carries many words, and a
+  // non-replayed word can be followed back-to-back by a replayed word of the
+  // same id while the first is still in flight, so a single expected bit per
+  // id (the narrowing scheme above) would be overwritten before the older
+  // word retires and raise a false fault. Instead, count the outstanding
+  // replayed / non-replayed words per id: a retiring word whose marker kind
+  // has no outstanding word of that id is a spurious (corrupted) marker.
+  // Order-independent, so results of different opgroups may retire in any
+  // order. Counts are bounded by MaxOutstanding (handshake check above) and
+  // are resynchronized to zero whenever the FPU is fully drained, so a real
+  // fault that skews them cannot cause persistent false alarms afterwards.
+  logic [OutCntWidth-1:0] replay_cnt_q   [2**IdWidth];
+  logic [OutCntWidth-1:0] noreplay_cnt_q [2**IdWidth];
 
   always_ff @(posedge clk_i or negedge rst_ni) begin
     if (!rst_ni) begin
-      for (int i = 0; i < 2**IdWidth; i++) replay_q[i] <= 1'b0;
-    end else if (accept_event) begin
-      replay_q[expected_id_i] <= bypass_risk_o;
+      for (int i = 0; i < 2**IdWidth; i++) begin
+        replay_cnt_q[i]   <= '0;
+        noreplay_cnt_q[i] <= '0;
+      end
+    end else if (!accept_event && !retire_event && (outstanding_q == '0)) begin
+      for (int i = 0; i < 2**IdWidth; i++) begin
+        replay_cnt_q[i]   <= '0;
+        noreplay_cnt_q[i] <= '0;
+      end
+    end else begin
+      for (int i = 0; i < 2**IdWidth; i++) begin
+        automatic logic acc_rep   = accept_event && (expected_id_i == IdWidth'(i)) &&  bypass_risk_o;
+        automatic logic acc_norep = accept_event && (expected_id_i == IdWidth'(i)) && !bypass_risk_o;
+        automatic logic ret_rep   = retire_event && (result_id_i   == IdWidth'(i)) &&  result_tag_replay_i;
+        automatic logic ret_norep = retire_event && (result_id_i   == IdWidth'(i)) && !result_tag_replay_i;
+        if (acc_rep && !ret_rep) begin
+          if (replay_cnt_q[i] != OutCntWidth'(MaxOutstanding)) replay_cnt_q[i] <= replay_cnt_q[i] + 1'b1;
+        end else if (ret_rep && !acc_rep) begin
+          if (replay_cnt_q[i] != '0) replay_cnt_q[i] <= replay_cnt_q[i] - 1'b1;
+        end
+        if (acc_norep && !ret_norep) begin
+          if (noreplay_cnt_q[i] != OutCntWidth'(MaxOutstanding)) noreplay_cnt_q[i] <= noreplay_cnt_q[i] + 1'b1;
+        end else if (ret_norep && !acc_norep) begin
+          if (noreplay_cnt_q[i] != '0) noreplay_cnt_q[i] <= noreplay_cnt_q[i] - 1'b1;
+        end
+      end
     end
   end
 
+  logic replay_tag_fault;
+  assign replay_tag_fault = retire_event &&
+      (result_tag_replay_i ? (replay_cnt_q[result_id_i]   == '0)
+                           : (noreplay_cnt_q[result_id_i] == '0));
+
   logic tag_fault_comb;
   assign tag_fault_comb = retire_event && ((narrowing_q[result_id_i] != result_tag_narrowing_i) ||
-                                           (replay_q[result_id_i]    != result_tag_replay_i));
+                                           replay_tag_fault);
 
   // =====================================================================
   // Final fault output
