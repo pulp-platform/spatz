@@ -2243,7 +2243,7 @@ module spatz_cluster_peripheral_reg_top #(
   ) u_quad_cfg_array (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
-    .tmr_fault_o (subreg_tmr_fault[69]),
+    .tmr_fault_o (subreg_tmr_fault[68]),
 
     // from register interface
     .we     (quad_cfg_array_we),
@@ -2779,5 +2779,3 @@ module spatz_cluster_peripheral_reg_top_intf
   );
   
 endmodule
-
-
