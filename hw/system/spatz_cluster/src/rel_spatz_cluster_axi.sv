@@ -9,12 +9,13 @@
 //
 // - In: the narrow subordinate port of the interconnect (ExtIdWidthIn) enters a rel_mgr_ingress.
 //   rel_raw_axi_id_serialize maps its IDs onto the IdWidthIn of the narrow crossbar, as the
-//   axi_id_serialize of dora's cluster_wrapper did. rel_sbr_egress and rel_axi_sbr_codec hand the
-//   requests to the plain crossbar.
+//   axi_id_serialize of dora's cluster_wrapper did. rel_raw_axi_cut is the external narrow cut of
+//   spatz_cluster. rel_sbr_egress and rel_axi_sbr_codec hand the requests to the plain crossbar.
 // - Out: the plain wide crossbar enters through rel_axi_mgr_codec and rel_mgr_ingress.
-//   rel_raw_axi_id_prepend widens the IDs to ExtIdWidthOut, as the axi_iw_converter of the
-//   generated spatz_cluster_wrapper did, and rel_sbr_egress drives the wide manager port of the
-//   interconnect.
+//   rel_raw_axi_cut is the external wide cut of spatz_cluster. rel_raw_axi_id_prepend widens the
+//   IDs to ExtIdWidthOut, as the axi_iw_converter of the generated spatz_cluster_wrapper did, and
+//   rel_sbr_egress drives the wide manager port of the interconnect.
+// - Both cuts are bypassed unless RegisterExt, as the axi_cut they replace.
 // - Inside, three domains with Hsiao(39,32) data words, as in rel_dora_top_interco. AW and AR are
 //   decoded in full at the ingress and encoded again before the egress (no codeword fast path).
 // - Only the dora configuration is supported. Faults are not reported yet: simulation prints
@@ -39,6 +40,8 @@ module rel_spatz_cluster_axi #(
   parameter int unsigned IdWidthOut      = 3,
   // ID width of the interconnect's wide manager port
   parameter int unsigned ExtIdWidthOut   = 5,
+  // Register the external ports (the two cuts), as spatz_cluster's RegisterExt
+  parameter bit          RegisterExt     = 1'b0,
   // Cycles between two scrubs of a TMR bank
   parameter int unsigned ScrubPeriod     = 64,
   // Plain channels of the narrow crossbar's input (IdWidthIn, NarrowDataWidth)
@@ -151,15 +154,15 @@ module rel_spatz_cluster_axi #(
 
   tr_ext_in_req_t [2:0] raw_ext_in_req;
   tr_ext_in_rsp_t [2:0] raw_ext_in_rsp;
-  tr_in_req_t     [2:0] raw_in_req;
-  tr_in_rsp_t     [2:0] raw_in_rsp;
+  tr_in_req_t     [2:0] raw_ser_req, raw_in_req;
+  tr_in_rsp_t     [2:0] raw_ser_rsp, raw_in_rsp;
   rel_in_req_t          rel_in_req;
   rel_in_rsp_t          rel_in_rsp;
 
   rel_pkg::fault_t       in_ingress_fault, in_egress_fault;
   rel_pkg::fault_t [2:0] in_serialize_fault;
   logic            [2:0] in_ingress_ue, in_egress_ue;
-  logic                  in_ingress_hs_mm, in_egress_hs_mm, in_serialize_mm;
+  logic                  in_ingress_hs_mm, in_egress_hs_mm, in_serialize_mm, in_cut_mm;
   logic                  in_codec_ce, in_codec_ue;
 
   rel_mgr_ingress #(
@@ -214,14 +217,35 @@ module rel_spatz_cluster_axi #(
     .rst_ni,
     .slv_req_i     (raw_ext_in_req),
     .slv_resp_o    (raw_ext_in_rsp),
-    .mst_req_o     (raw_in_req),
-    .mst_resp_i    (raw_in_rsp),
+    .mst_req_o     (raw_ser_req),
+    .mst_resp_i    (raw_ser_rsp),
     .aw_cw_i       ('0),
     .ar_cw_i       ('0),
     .aw_cw_o       (),
     .ar_cw_o       (),
     .domain_fault_o(in_serialize_fault),
     .rel_mm_o      (in_serialize_mm)
+  );
+
+  rel_raw_axi_cut #(
+    .Bypass     (!RegisterExt),
+    .aw_chan_t  (in_aw_chan_t),
+    .w_chan_t   (tr_narrow_w_chan_t),
+    .b_chan_t   (in_b_chan_t),
+    .ar_chan_t  (in_ar_chan_t),
+    .r_chan_t   (tr_in_r_chan_t),
+    .axi_req_t  (tr_in_req_t),
+    .axi_resp_t (tr_in_rsp_t),
+    .PayloadCode(1'b1)
+  ) i_in_cut (
+    .scrub_i   (scrub),
+    .clk_i,
+    .rst_ni,
+    .slv_req_i (raw_ser_req),
+    .slv_resp_o(raw_ser_rsp),
+    .mst_req_o (raw_in_req),
+    .mst_resp_i(raw_in_rsp),
+    .rel_mm_o  (in_cut_mm)
   );
 
   // The serializer creates new IDs: encode AW and AR again
@@ -294,14 +318,14 @@ module rel_spatz_cluster_axi #(
 
   rel_out_req_t          rel_out_req;
   rel_out_rsp_t          rel_out_rsp;
-  tr_out_req_t     [2:0] raw_out_req;
-  tr_out_rsp_t     [2:0] raw_out_rsp;
+  tr_out_req_t     [2:0] raw_ing_out_req, raw_out_req;
+  tr_out_rsp_t     [2:0] raw_ing_out_rsp, raw_out_rsp;
   tr_ext_out_req_t [2:0] raw_ext_out_req;
   tr_ext_out_rsp_t [2:0] raw_ext_out_rsp;
 
   rel_pkg::fault_t       out_ingress_fault, out_egress_fault;
   logic            [2:0] out_ingress_ue, out_egress_ue;
-  logic                  out_ingress_hs_mm, out_egress_hs_mm;
+  logic                  out_ingress_hs_mm, out_egress_hs_mm, out_cut_mm;
   logic                  out_codec_ce, out_codec_ue;
 
   rel_axi_mgr_codec #(
@@ -344,13 +368,34 @@ module rel_spatz_cluster_axi #(
   ) i_out_ingress (
     .rel_req_i  (rel_out_req),
     .rel_rsp_o  (rel_out_rsp),
-    .req_o      (raw_out_req),
-    .rsp_i      (raw_out_rsp),
+    .req_o      (raw_ing_out_req),
+    .rsp_i      (raw_ing_out_rsp),
     .aw_cw_o    (),
     .ar_cw_o    (),
     .fault_o    (out_ingress_fault),
     .domain_ue_o(out_ingress_ue),
     .hs_mm_o    (out_ingress_hs_mm)
+  );
+
+  rel_raw_axi_cut #(
+    .Bypass     (!RegisterExt),
+    .aw_chan_t  (out_aw_chan_t),
+    .w_chan_t   (tr_wide_w_chan_t),
+    .b_chan_t   (out_b_chan_t),
+    .ar_chan_t  (out_ar_chan_t),
+    .r_chan_t   (tr_out_r_chan_t),
+    .axi_req_t  (tr_out_req_t),
+    .axi_resp_t (tr_out_rsp_t),
+    .PayloadCode(1'b1)
+  ) i_out_cut (
+    .scrub_i   (scrub),
+    .clk_i,
+    .rst_ni,
+    .slv_req_i (raw_ing_out_req),
+    .slv_resp_o(raw_ing_out_rsp),
+    .mst_req_o (raw_out_req),
+    .mst_resp_i(raw_out_rsp),
+    .rel_mm_o  (out_cut_mm)
   );
 
   // The prepended ID bits are zero, as in the axi_iw_converter it replaces
@@ -482,8 +527,8 @@ module rel_spatz_cluster_axi #(
     fault.ecc_ce |= in_codec_ce | out_codec_ce;
     fault.ecc_ue |= in_codec_ue | out_codec_ue | (|in_ingress_ue) | (|in_egress_ue) |
                     (|out_ingress_ue) | (|out_egress_ue);
-    fault.tmr_mm |= in_ingress_hs_mm | in_egress_hs_mm | in_serialize_mm | out_ingress_hs_mm |
-                    out_egress_hs_mm;
+    fault.tmr_mm |= in_ingress_hs_mm | in_egress_hs_mm | in_serialize_mm | in_cut_mm |
+                    out_ingress_hs_mm | out_egress_hs_mm | out_cut_mm;
   end
   always_ff @(posedge clk_i or negedge rst_ni) begin
     if (!rst_ni) begin

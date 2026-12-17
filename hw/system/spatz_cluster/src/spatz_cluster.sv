@@ -529,10 +529,7 @@ module spatz_cluster
   // -------------
   // The external ports are relaxi (rel_dora_interco): rel_spatz_cluster_axi takes the narrow input
   // to the SoCDMAIn port of the narrow crossbar and the SoCDMAOut port of the wide crossbar to the
-  // output. It replaces the external axi_cut, which never registered in dora.
-  if (RegisterExt) begin : gen_check_register_ext
-    $error("RegisterExt is not supported with the relaxi ports");
-  end
+  // output. Its two cuts optionally decouple the external ports, as the axi_cut before.
 
   rel_spatz_cluster_axi #(
     .AddrWidth        (AxiAddrWidth         ),
@@ -544,6 +541,7 @@ module spatz_cluster
     .IdWidthIn        (NarrowIdWidthIn      ),
     .IdWidthOut       (WideIdWidthOut       ),
     .ExtIdWidthOut    (RelAxiIdWidthOut     ),
+    .RegisterExt      (RegisterExt          ),
     .in_aw_chan_t     (axi_mst_aw_chan_t    ),
     .in_w_chan_t      (axi_mst_w_chan_t     ),
     .in_b_chan_t      (axi_mst_b_chan_t     ),
