@@ -5,7 +5,9 @@
     "description": "Base description of a Spatz cluster and its internal structure and configuration.",
     "type": "object",
     "required": [
-        "addr_width"
+        "addr_width",
+        "ext_id_width_in",
+        "ext_max_trans"
     ],
     "properties": {
         "name": {
@@ -94,6 +96,14 @@
             "type": "number",
             "description": "Id width of the AXI plug out of the cluster.",
             "default": 2
+        },
+        "ext_id_width_in": {
+            "type": "number",
+            "description": "Id width of the relaxi plug into the cluster, before the serializer to id_width_in. Only the dora value 7 is supported."
+        },
+        "ext_max_trans": {
+            "type": "number",
+            "description": "Outstanding transactions of the relaxi plug into the cluster, also per id after the serializer. Only the dora value 4 is supported."
         },
         "user_width": {
             "type": "number",
