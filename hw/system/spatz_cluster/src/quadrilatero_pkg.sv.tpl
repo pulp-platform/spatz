@@ -41,7 +41,7 @@ package quadrilatero_pkg;
   localparam bit EN_UNSIGNED = 1'b1;
 
   // Derived Parameters
-  localparam int unsigned MESH_WIDTH    = RLEN/DATA_WIDTH;  
+  localparam int unsigned MESH_WIDTH    = RLEN/DATA_WIDTH;
   localparam int unsigned SA_MESH_WIDTH = ALEN/DATA_WIDTH;
   localparam int unsigned N_ROWS        = RLEN/DATA_WIDTH;
 
@@ -102,6 +102,7 @@ package quadrilatero_pkg;
     logic                             is_signed   ;
     logic[$clog2(NUM_MAC_UNITS)-1:0]  unit        ;
     logic                             first_iteration;
+    logic                             last_iteration;
   } cfg_fpu_t;
   typedef struct packed {
     logic wen;
