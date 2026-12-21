@@ -7,6 +7,7 @@
 
 `include "axi/assign.svh"
 `include "axi/typedef.svh"
+`include "rel_axi/typedef.svh"
 `include "reqrsp_interface/typedef.svh"
 
 module testharness (
@@ -28,128 +29,71 @@ module testharness (
   localparam NumAXISlaves = 2;
   localparam NumRules     = NumAXISlaves-1;
 
-  spatz_axi_out_req_t  axi_from_cluster_req;
-  spatz_axi_out_resp_t axi_from_cluster_resp;
-  spatz_axi_in_req_t   axi_to_cluster_req;
-  spatz_axi_in_resp_t  axi_to_cluster_resp;
+<%
+  # The cluster ports are relaxi (see spatz_cluster_wrapper.sv.tpl): no clock domain crossing
+  assert not cfg['axi_cdc_enable'] and not cfg['axi_isolate_enable'], \
+      'axi_cdc_enable and axi_isolate_enable are not supported with the relaxi cluster ports'
+%>\
+  // The cluster ports are relaxi (rel_dora_interco). The testbench reaches them through the codecs
+  // of rel_dora_interco: plain AXI with the ID width of the relaxi input towards the cluster, and
+  // the output's plain AXI from it.
+  `AXI_TYPEDEF_ALL(tb_axi_in, axi_addr_t, axi_id_ext_in_t, narrow_axi_data_t, narrow_axi_strb_t, axi_user_t)
 
-% if cfg['axi_cdc_enable']:
-  // AXI CDC parameters
-  localparam int unsigned AsyncAxiOutAwWidth = (2**SpatzLogDepth) * axi_pkg::aw_width ( SpatzAxiAddrWidth,  SpatzAxiIdOutWidth, SpatzAxiUserWidth );
-  localparam int unsigned AsyncAxiOutWWidth  = (2**SpatzLogDepth) * axi_pkg::w_width  ( SpatzAxiDataWidth,  SpatzAxiUserWidth );
-  localparam int unsigned AsyncAxiOutBWidth  = (2**SpatzLogDepth) * axi_pkg::b_width  ( SpatzAxiIdOutWidth, SpatzAxiUserWidth );
-  localparam int unsigned AsyncAxiOutArWidth = (2**SpatzLogDepth) * axi_pkg::ar_width ( SpatzAxiAddrWidth,  SpatzAxiIdOutWidth, SpatzAxiUserWidth );
-  localparam int unsigned AsyncAxiOutRWidth  = (2**SpatzLogDepth) * axi_pkg::r_width  ( SpatzAxiDataWidth,  SpatzAxiIdOutWidth, SpatzAxiUserWidth );
+  tb_axi_in_req_t          axi_to_cluster_req;
+  tb_axi_in_resp_t         axi_to_cluster_resp;
+  spatz_axi_out_req_t      axi_from_cluster_req;
+  spatz_axi_out_resp_t     axi_from_cluster_resp;
+  spatz_rel_axi_in_req_t   rel_to_cluster_req;
+  spatz_rel_axi_in_resp_t  rel_to_cluster_resp;
+  spatz_rel_axi_out_req_t  rel_from_cluster_req;
+  spatz_rel_axi_out_resp_t rel_from_cluster_resp;
+  logic to_cluster_ce, to_cluster_ue, from_cluster_ce, from_cluster_ue;
 
-  localparam int unsigned AsyncAxiInAwWidth = (2**SpatzLogDepth) * axi_pkg::aw_width ( SpatzAxiAddrWidth, SpatzAxiIdInWidth, SpatzAxiUserWidth );
-  localparam int unsigned AsyncAxiInWWidth  = (2**SpatzLogDepth) * axi_pkg::w_width  ( DataWidth,         SpatzAxiUserWidth );
-  localparam int unsigned AsyncAxiInBWidth  = (2**SpatzLogDepth) * axi_pkg::b_width  ( SpatzAxiIdInWidth, SpatzAxiUserWidth );
-  localparam int unsigned AsyncAxiInArWidth = (2**SpatzLogDepth) * axi_pkg::ar_width ( SpatzAxiAddrWidth, SpatzAxiIdInWidth, SpatzAxiUserWidth );
-  localparam int unsigned AsyncAxiInRWidth  = (2**SpatzLogDepth) * axi_pkg::r_width  ( DataWidth,         SpatzAxiIdInWidth, SpatzAxiUserWidth );
+  rel_axi_mgr_codec #(
+    .aw_chan_t ( tb_axi_in_aw_chan_t      ),
+    .w_chan_t  ( tb_axi_in_w_chan_t       ),
+    .b_chan_t  ( tb_axi_in_b_chan_t       ),
+    .ar_chan_t ( tb_axi_in_ar_chan_t      ),
+    .r_chan_t  ( tb_axi_in_r_chan_t       ),
+    .req_t     ( tb_axi_in_req_t          ),
+    .rsp_t     ( tb_axi_in_resp_t         ),
+    .rel_req_t ( spatz_rel_axi_in_req_t   ),
+    .rel_rsp_t ( spatz_rel_axi_in_resp_t  ),
+    .Layout    ( spatz_rel_axi_in_layout  )
+  ) i_to_cluster_codec (
+    .req_i     ( axi_to_cluster_req       ),
+    .rsp_o     ( axi_to_cluster_resp      ),
+    .rel_req_o ( rel_to_cluster_req       ),
+    .rel_rsp_i ( rel_to_cluster_resp      ),
+    .ce_o      ( to_cluster_ce            ),
+    .ue_o      ( to_cluster_ue            )
+  );
 
-  // AXI Master
-  logic [AsyncAxiOutAwWidth-1:0]   async_axi_out_aw_data_o;
-  logic [SpatzLogDepth:0]          async_axi_out_aw_wptr_o;
-  logic [SpatzLogDepth:0]          async_axi_out_aw_rptr_i;
-  logic [AsyncAxiOutWWidth-1:0]    async_axi_out_w_data_o;
-  logic [SpatzLogDepth:0]          async_axi_out_w_wptr_o;
-  logic [SpatzLogDepth:0]          async_axi_out_w_rptr_i;
-  logic [AsyncAxiOutBWidth-1:0]    async_axi_out_b_data_i;
-  logic [SpatzLogDepth:0]          async_axi_out_b_wptr_i;
-  logic [SpatzLogDepth:0]          async_axi_out_b_rptr_o;
-  logic [AsyncAxiOutArWidth-1:0]   async_axi_out_ar_data_o;
-  logic [SpatzLogDepth:0]          async_axi_out_ar_wptr_o;
-  logic [SpatzLogDepth:0]          async_axi_out_ar_rptr_i;
-  logic [AsyncAxiOutRWidth-1:0]    async_axi_out_r_data_i;
-  logic [SpatzLogDepth:0]          async_axi_out_r_wptr_i;
-  logic [SpatzLogDepth:0]          async_axi_out_r_rptr_o;
+  rel_axi_sbr_codec #(
+    .aw_chan_t ( spatz_axi_out_aw_chan_t  ),
+    .w_chan_t  ( spatz_axi_out_w_chan_t   ),
+    .b_chan_t  ( spatz_axi_out_b_chan_t   ),
+    .ar_chan_t ( spatz_axi_out_ar_chan_t  ),
+    .r_chan_t  ( spatz_axi_out_r_chan_t   ),
+    .req_t     ( spatz_axi_out_req_t      ),
+    .rsp_t     ( spatz_axi_out_resp_t     ),
+    .rel_req_t ( spatz_rel_axi_out_req_t  ),
+    .rel_rsp_t ( spatz_rel_axi_out_resp_t ),
+    .Layout    ( spatz_rel_axi_out_layout )
+  ) i_from_cluster_codec (
+    .rel_req_i ( rel_from_cluster_req     ),
+    .rel_rsp_o ( rel_from_cluster_resp    ),
+    .req_o     ( axi_from_cluster_req     ),
+    .rsp_i     ( axi_from_cluster_resp    ),
+    .ce_o      ( from_cluster_ce          ),
+    .ue_o      ( from_cluster_ue          )
+  );
 
-  // AXI Slave
-  logic [AsyncAxiInAwWidth-1:0]     async_axi_in_aw_data_i;
-  logic [SpatzLogDepth:0]           async_axi_in_aw_wptr_i;
-  logic [SpatzLogDepth:0]           async_axi_in_aw_rptr_o;
-  logic [AsyncAxiInWWidth-1:0]      async_axi_in_w_data_i;
-  logic [SpatzLogDepth:0]           async_axi_in_w_wptr_i;
-  logic [SpatzLogDepth:0]           async_axi_in_w_rptr_o;
-  logic [AsyncAxiInBWidth-1:0]      async_axi_in_b_data_o;
-  logic [SpatzLogDepth:0]           async_axi_in_b_wptr_o;
-  logic [SpatzLogDepth:0]           async_axi_in_b_rptr_i;
-  logic [AsyncAxiInArWidth-1:0]     async_axi_in_ar_data_i;
-  logic [SpatzLogDepth:0]           async_axi_in_ar_wptr_i;
-  logic [SpatzLogDepth:0]           async_axi_in_ar_rptr_o;
-  logic [AsyncAxiInRWidth-1:0]      async_axi_in_r_data_o;
-  logic [SpatzLogDepth:0]           async_axi_in_r_wptr_o;
-  logic [SpatzLogDepth:0]           async_axi_in_r_rptr_i;
-
-  /*********
-   *  CDC  *
-   *********/
-
-   axi_cdc_dst #(
-     .LogDepth   ( SpatzLogDepth            ),
-     .aw_chan_t  ( spatz_axi_out_aw_chan_t  ),
-     .w_chan_t   ( spatz_axi_out_w_chan_t   ),
-     .b_chan_t   ( spatz_axi_out_b_chan_t   ),
-     .ar_chan_t  ( spatz_axi_out_ar_chan_t  ),
-     .r_chan_t   ( spatz_axi_out_r_chan_t   ),
-     .axi_req_t  ( spatz_axi_out_req_t      ),
-     .axi_resp_t ( spatz_axi_out_resp_t     )
-   ) i_spatz_cluster_cdc_dst (
-     // Asynchronous slave port
-     .async_data_slave_aw_data_i ( async_axi_out_aw_data_o ),
-     .async_data_slave_aw_wptr_i ( async_axi_out_aw_wptr_o ),
-     .async_data_slave_aw_rptr_o ( async_axi_out_aw_rptr_i ),
-     .async_data_slave_w_data_i  ( async_axi_out_w_data_o  ),
-     .async_data_slave_w_wptr_i  ( async_axi_out_w_wptr_o  ),
-     .async_data_slave_w_rptr_o  ( async_axi_out_w_rptr_i  ),
-     .async_data_slave_b_data_o  ( async_axi_out_b_data_i  ),
-     .async_data_slave_b_wptr_o  ( async_axi_out_b_wptr_i  ),
-     .async_data_slave_b_rptr_i  ( async_axi_out_b_rptr_o  ),
-     .async_data_slave_ar_data_i ( async_axi_out_ar_data_o ),
-     .async_data_slave_ar_wptr_i ( async_axi_out_ar_wptr_o ),
-     .async_data_slave_ar_rptr_o ( async_axi_out_ar_rptr_i ),
-     .async_data_slave_r_data_o  ( async_axi_out_r_data_i  ),
-     .async_data_slave_r_wptr_o  ( async_axi_out_r_wptr_i  ),
-     .async_data_slave_r_rptr_i  ( async_axi_out_r_rptr_o  ),
-     // Synchronous master port
-     .dst_clk_i                  ( clk_i                 ),
-     .dst_rst_ni                 ( rst_ni                ),
-     .dst_req_o                  ( axi_from_cluster_req  ),
-     .dst_resp_i                 ( axi_from_cluster_resp )
-   );
-
-   axi_cdc_src #(
-     .LogDepth   ( SpatzLogDepth          ),
-     .aw_chan_t  ( spatz_axi_in_aw_chan_t ),
-     .w_chan_t   ( spatz_axi_in_w_chan_t  ),
-     .b_chan_t   ( spatz_axi_in_b_chan_t  ),
-     .ar_chan_t  ( spatz_axi_in_ar_chan_t ),
-     .r_chan_t   ( spatz_axi_in_r_chan_t  ),
-     .axi_req_t  ( spatz_axi_in_req_t     ),
-     .axi_resp_t ( spatz_axi_in_resp_t    )
-   ) i_spatz_cluster_cdc_src (
-     .async_data_master_aw_data_o( async_axi_in_aw_data_i ),
-     .async_data_master_aw_wptr_o( async_axi_in_aw_wptr_i ),
-     .async_data_master_aw_rptr_i( async_axi_in_aw_rptr_o ),
-     .async_data_master_w_data_o ( async_axi_in_w_data_i  ),
-     .async_data_master_w_wptr_o ( async_axi_in_w_wptr_i  ),
-     .async_data_master_w_rptr_i ( async_axi_in_w_rptr_o  ),
-     .async_data_master_b_data_i ( async_axi_in_b_data_o  ),
-     .async_data_master_b_wptr_i ( async_axi_in_b_wptr_o  ),
-     .async_data_master_b_rptr_o ( async_axi_in_b_rptr_i  ),
-     .async_data_master_ar_data_o( async_axi_in_ar_data_i ),
-     .async_data_master_ar_wptr_o( async_axi_in_ar_wptr_i ),
-     .async_data_master_ar_rptr_i( async_axi_in_ar_rptr_o ),
-     .async_data_master_r_data_i ( async_axi_in_r_data_o  ),
-     .async_data_master_r_wptr_i ( async_axi_in_r_wptr_o  ),
-     .async_data_master_r_rptr_o ( async_axi_in_r_rptr_i  ),
-     // synchronous slave port
-     .src_clk_i                  ( clk_i                  ),
-     .src_rst_ni                 ( rst_ni                 ),
-     .src_req_i                  ( axi_to_cluster_req     ),
-     .src_resp_o                 ( axi_to_cluster_resp    )
-   );
-% endif
+  // No faults are injected: the codecs must never see one
+  always @(posedge clk_i) begin
+    if (rst_ni && (to_cluster_ce || to_cluster_ue || from_cluster_ce || from_cluster_ue))
+      $error("[testharness] relaxi codec fault at the cluster ports");
+  end
 
   /*********
    *  DUT  *
@@ -167,52 +111,10 @@ module testharness (
   % if cfg['enable_debug']:
     .debug_req_i     ( debug_req           ),
   % endif
-  % if cfg['axi_cdc_enable']:
-    % if cfg['sw_rst_enable']:
-    .pwr_on_rst_ni   ( rst_ni              ),
-    % endif
-    .async_axi_in_aw_data_i (  async_axi_in_aw_data_i ),
-    .async_axi_in_aw_wptr_i (  async_axi_in_aw_wptr_i ),
-    .async_axi_in_aw_rptr_o (  async_axi_in_aw_rptr_o ),
-    .async_axi_in_w_data_i  (  async_axi_in_w_data_i  ),
-    .async_axi_in_w_wptr_i  (  async_axi_in_w_wptr_i  ),
-    .async_axi_in_w_rptr_o  (  async_axi_in_w_rptr_o  ),
-    .async_axi_in_b_data_o  (  async_axi_in_b_data_o  ),
-    .async_axi_in_b_wptr_o  (  async_axi_in_b_wptr_o  ),
-    .async_axi_in_b_rptr_i  (  async_axi_in_b_rptr_i  ),
-    .async_axi_in_ar_data_i (  async_axi_in_ar_data_i ),
-    .async_axi_in_ar_wptr_i (  async_axi_in_ar_wptr_i ),
-    .async_axi_in_ar_rptr_o (  async_axi_in_ar_rptr_o ),
-    .async_axi_in_r_data_o  (  async_axi_in_r_data_o  ),
-    .async_axi_in_r_wptr_o  (  async_axi_in_r_wptr_o  ),
-    .async_axi_in_r_rptr_i  (  async_axi_in_r_rptr_i  ),
-
-    .async_axi_out_aw_data_o ( async_axi_out_aw_data_o ),
-    .async_axi_out_aw_wptr_o ( async_axi_out_aw_wptr_o ),
-    .async_axi_out_aw_rptr_i ( async_axi_out_aw_rptr_i ),
-    .async_axi_out_w_data_o  ( async_axi_out_w_data_o  ),
-    .async_axi_out_w_wptr_o  ( async_axi_out_w_wptr_o  ),
-    .async_axi_out_w_rptr_i  ( async_axi_out_w_rptr_i  ),
-    .async_axi_out_b_data_i  ( async_axi_out_b_data_i  ),
-    .async_axi_out_b_wptr_i  ( async_axi_out_b_wptr_i  ),
-    .async_axi_out_b_rptr_o  ( async_axi_out_b_rptr_o  ),
-    .async_axi_out_ar_data_o ( async_axi_out_ar_data_o ),
-    .async_axi_out_ar_wptr_o ( async_axi_out_ar_wptr_o ),
-    .async_axi_out_ar_rptr_i ( async_axi_out_ar_rptr_i ),
-    .async_axi_out_r_data_i  ( async_axi_out_r_data_i  ),
-    .async_axi_out_r_wptr_i  ( async_axi_out_r_wptr_i  ),
-    .async_axi_out_r_rptr_o  ( async_axi_out_r_rptr_o  ),
-% else:
-    .axi_out_req_o   (axi_from_cluster_req ),
-    .axi_out_resp_i  (axi_from_cluster_resp),
-    .axi_in_req_i    (axi_to_cluster_req   ),
-    .axi_in_resp_o   (axi_to_cluster_resp  ),
-% endif
-% if cfg['axi_isolate_enable']:
-    //AXI Isolate
-    .axi_isolate_i   ( 1'b0  ),
-    .axi_isolated_o  (       ),
-% endif
+    .axi_out_req_o   (rel_from_cluster_req ),
+    .axi_out_resp_i  (rel_from_cluster_resp),
+    .axi_in_req_i    (rel_to_cluster_req   ),
+    .axi_in_resp_o   (rel_to_cluster_resp  ),
     .cluster_probe_o (cluster_probe        )
   );
 /**************
@@ -255,8 +157,8 @@ module testharness (
   reqrsp_to_axi #(
     .DataWidth   (SpatzNarrowAxiDataWidth),
     .UserWidth   (SpatzAxiUserWidth      ),
-    .axi_req_t   (spatz_axi_in_req_t     ),
-    .axi_rsp_t   (spatz_axi_in_resp_t    ),
+    .axi_req_t   (tb_axi_in_req_t        ),
+    .axi_rsp_t   (tb_axi_in_resp_t       ),
     .reqrsp_req_t(reqrsp_cluster_in_req_t),
     .reqrsp_rsp_t(reqrsp_cluster_in_rsp_t)
   ) i_axi_to_reqrsp (

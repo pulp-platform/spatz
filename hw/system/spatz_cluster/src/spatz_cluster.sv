@@ -35,6 +35,12 @@ module spatz_cluster
     parameter int                     unsigned               AxiIdWidthOut                      = 2,
     /// AXI: user width.
     parameter int                     unsigned               AxiUserWidth                       = 1,
+    /// relaxi in port (axi_in): id width before the serializer to AxiIdWidthIn.
+    parameter int                     unsigned               RelAxiIdWidthIn                    = 7,
+    /// relaxi in port: outstanding transactions, also per id after the serializer.
+    parameter int                     unsigned               RelAxiMaxTrans                     = 4,
+    /// relaxi out port (axi_out): id width after prepending zeros to AxiIdWidthOut.
+    parameter int                     unsigned               RelAxiIdWidthOut                   = 5,
     /// Width of narrow AXI port
     parameter int                     unsigned               NarrowAXIDataWidth                 = 64,
     /// Width of ECC-protected TCDM data word (unprotected width + parity bits).
@@ -192,7 +198,6 @@ module spatz_cluster
 
   // TCDM, Peripherals, SoC Request, RAS
   localparam int unsigned NrNarrowSlaves = 4;
-  localparam int unsigned NrNarrowRules  = NrNarrowSlaves - 1;
   localparam int unsigned ClusterRas     = 3;
   localparam int unsigned ClusterRasSize = 4096;
   localparam int unsigned NumQuadUnits   = 4;
@@ -203,40 +208,6 @@ module spatz_cluster
   localparam int unsigned WideIdWidthIn  = WideIdWidthOut - $clog2(NrWideMasters);
   // DMA X-BAR configuration
   localparam int unsigned NrWideSlaves   = 3;
-
-  // AXI Configuration
-  localparam axi_pkg::xbar_cfg_t ClusterXbarCfg = '{
-    NoSlvPorts        : NrNarrowMasters,
-    NoMstPorts        : NrNarrowSlaves,
-    MaxMstTrans       : MaxMstTrans,
-    MaxSlvTrans       : MaxSlvTrans,
-    FallThrough       : 1'b0,
-    LatencyMode       : XbarLatency,
-    AxiIdWidthSlvPorts: NarrowIdWidthIn,
-    AxiIdUsedSlvPorts : NarrowIdWidthIn,
-    UniqueIds         : 1'b0,
-    AxiAddrWidth      : AxiAddrWidth,
-    AxiDataWidth      : NarrowDataWidth,
-    NoAddrRules       : NrNarrowRules,
-    default           : '0
-  };
-
-  // DMA configuration struct
-  localparam axi_pkg::xbar_cfg_t DmaXbarCfg = '{
-    NoSlvPorts        : NrWideMasters,
-    NoMstPorts        : NrWideSlaves,
-    MaxMstTrans       : MaxMstTrans,
-    MaxSlvTrans       : MaxSlvTrans,
-    FallThrough       : 1'b0,
-    LatencyMode       : XbarLatency,
-    AxiIdWidthSlvPorts: WideIdWidthIn,
-    AxiIdUsedSlvPorts : WideIdWidthIn,
-    UniqueIds         : 1'b0,
-    AxiAddrWidth      : AxiAddrWidth,
-    AxiDataWidth      : AxiDataWidth,
-    NoAddrRules       : 2,
-    default           : '0
-  };
 
   // --------
   // Typedefs
@@ -318,12 +289,6 @@ module spatz_cluster
     axi_pkg::size_t aw_size, ar_size;
     logic [$clog2(AxiDataWidth/8):0] num_bytes_written;
   } dma_events_t;
-
-  typedef struct packed {
-    int unsigned idx;
-    addr_t start_addr;
-    addr_t end_addr;
-  } xbar_rule_t;
 
   typedef struct packed {
     acc_addr_e addr;
@@ -523,89 +488,70 @@ module spatz_cluster
   // -------------
   // DMA Subsystem
   // -------------
-  // Optionally decouple the external wide AXI master port.
-  axi_cut #(
-    .Bypass     (!RegisterExt         ),
-    .aw_chan_t  (axi_slv_dma_aw_chan_t),
-    .w_chan_t   (axi_slv_dma_w_chan_t ),
-    .b_chan_t   (axi_slv_dma_b_chan_t ),
-    .ar_chan_t  (axi_slv_dma_ar_chan_t),
-    .r_chan_t   (axi_slv_dma_r_chan_t ),
-    .axi_req_t  (axi_slv_dma_req_t    ),
-    .axi_resp_t (axi_slv_dma_resp_t   )
-  ) i_cut_ext_wide_out (
-    .clk_i      (clk_i                      ),
-    .rst_ni     (rst_ni                     ),
-    .slv_req_i  (wide_axi_slv_req[SoCDMAOut]),
-    .slv_resp_o (wide_axi_slv_rsp[SoCDMAOut]),
-    .mst_req_o  (axi_out_req_o              ),
-    .mst_resp_i (axi_out_resp_i             )
-  );
+  // The AXI network of the cluster is relaxi (rel_dora_interco): rel_spatz_cluster_axi holds the
+  // narrow and wide crossbars, the SoC port bridge between them, the two external cuts and the
+  // ports towards the interconnect. The rest of the cluster connects to its plain inner ports.
 
-  axi_cut #(
-    .Bypass     (!RegisterExt     ),
-    .aw_chan_t  (axi_mst_aw_chan_t),
-    .w_chan_t   (axi_mst_w_chan_t ),
-    .b_chan_t   (axi_mst_b_chan_t ),
-    .ar_chan_t  (axi_mst_ar_chan_t),
-    .r_chan_t   (axi_mst_r_chan_t ),
-    .axi_req_t  (axi_mst_req_t    ),
-    .axi_resp_t (axi_mst_resp_t   )
-  ) i_cut_ext_narrow_in (
-    .clk_i      (clk_i                       ),
-    .rst_ni     (rst_ni                      ),
-    .slv_req_i  (axi_in_req_i                ),
-    .slv_resp_o (axi_in_resp_o               ),
-    .mst_req_o  (narrow_axi_mst_req[SoCDMAIn]),
-    .mst_resp_i (narrow_axi_mst_rsp[SoCDMAIn])
-  );
+  if (CoreReq != 0 || SoCDMAIn != 1 || TCDM != 0 || ClusterPeripherals != 1 || SoC != 2 ||
+      ClusterRas != 3 || CoreReqWide != 0 || SDMAMst != 1 || ICache != 2 || TCDMDMA != 0 ||
+      SoCDMAOut != 1 || BootROM != 2) begin : gen_check_axi_ports
+    $error("spatz_cluster: rel_spatz_cluster_axi assumes other crossbar port indices");
+  end
 
-  logic       [DmaXbarCfg.NoSlvPorts-1:0][$clog2(DmaXbarCfg.NoMstPorts)-1:0] dma_xbar_default_port;
-  xbar_rule_t [DmaXbarCfg.NoAddrRules-1:0]                                   dma_xbar_rule;
-
-  assign dma_xbar_default_port = '{default: SoCDMAOut};
-  assign dma_xbar_rule         = '{
-    '{
-      idx       : TCDMDMA,
-      start_addr: tcdm_start_address,
-      end_addr  : tcdm_end_address
-    },
-    '{
-      idx       : BootROM,
-      start_addr: BootAddr,
-      end_addr  : BootAddr + 'h1000
-    }
-  };
-
-  localparam bit [DmaXbarCfg.NoSlvPorts-1:0] DMAEnableDefaultMstPort = '1;
-  axi_xbar #(
-    .Cfg           (DmaXbarCfg           ),
-    .ATOPs         (0                    ),
-    .slv_aw_chan_t (axi_mst_dma_aw_chan_t),
-    .mst_aw_chan_t (axi_slv_dma_aw_chan_t),
-    .w_chan_t      (axi_mst_dma_w_chan_t ),
-    .slv_b_chan_t  (axi_mst_dma_b_chan_t ),
-    .mst_b_chan_t  (axi_slv_dma_b_chan_t ),
-    .slv_ar_chan_t (axi_mst_dma_ar_chan_t),
-    .mst_ar_chan_t (axi_slv_dma_ar_chan_t),
-    .slv_r_chan_t  (axi_mst_dma_r_chan_t ),
-    .mst_r_chan_t  (axi_slv_dma_r_chan_t ),
-    .slv_req_t     (axi_mst_dma_req_t    ),
-    .slv_resp_t    (axi_mst_dma_resp_t   ),
-    .mst_req_t     (axi_slv_dma_req_t    ),
-    .mst_resp_t    (axi_slv_dma_resp_t   ),
-    .rule_t        (xbar_rule_t          )
-  ) i_axi_dma_xbar (
-    .clk_i                 (clk_i                  ),
-    .rst_ni                (rst_ni                 ),
-    .test_i                (1'b0                   ),
-    .slv_ports_req_i       (wide_axi_mst_req       ),
-    .slv_ports_resp_o      (wide_axi_mst_rsp       ),
-    .mst_ports_req_o       (wide_axi_slv_req       ),
-    .mst_ports_resp_i      (wide_axi_slv_rsp       ),
-    .addr_map_i            (dma_xbar_rule          ),
-    .en_default_mst_port_i (DMAEnableDefaultMstPort),
-    .default_mst_port_i    (dma_xbar_default_port  )
+  rel_spatz_cluster_axi #(
+    .AddrWidth        (AxiAddrWidth      ),
+    .UserWidth        (AxiUserWidth      ),
+    .NarrowDataWidth  (NarrowDataWidth   ),
+    .WideDataWidth    (AxiDataWidth      ),
+    .ExtIdWidthIn     (RelAxiIdWidthIn   ),
+    .ExtMaxTrans      (RelAxiMaxTrans    ),
+    .NarrowIdWidthIn  (NarrowIdWidthIn   ),
+    .WideIdWidthOut   (WideIdWidthOut    ),
+    .ExtIdWidthOut    (RelAxiIdWidthOut  ),
+    .MaxMstTrans      (MaxMstTrans       ),
+    .MaxSlvTrans      (MaxSlvTrans       ),
+    .XbarLatency      (XbarLatency       ),
+    .TCDMSize         (TCDMSize          ),
+    .ClusterPeriphSize(ClusterPeriphSize ),
+    .ClusterRasSize   (ClusterRasSize    ),
+    .BootAddr         (BootAddr          ),
+    .RegisterExt      (RegisterExt       ),
+    .narrow_in_req_t  (axi_mst_req_t     ),
+    .narrow_in_rsp_t  (axi_mst_resp_t    ),
+    .narrow_out_req_t (axi_slv_req_t     ),
+    .narrow_out_rsp_t (axi_slv_resp_t    ),
+    .wide_in_req_t    (axi_mst_dma_req_t ),
+    .wide_in_rsp_t    (axi_mst_dma_resp_t),
+    .wide_out_req_t   (axi_slv_dma_req_t ),
+    .wide_out_rsp_t   (axi_slv_dma_resp_t),
+    .rel_ext_in_req_t (axi_in_req_t      ),
+    .rel_ext_in_rsp_t (axi_in_resp_t     ),
+    .rel_ext_out_req_t(axi_out_req_t     ),
+    .rel_ext_out_rsp_t(axi_out_resp_t    )
+  ) i_rel_axi (
+    .clk_i              (clk_i                                  ),
+    .rst_ni             (rst_ni                                 ),
+    .cluster_base_addr_i(cluster_base_addr_i                    ),
+    .rel_in_req_i       (axi_in_req_i                           ),
+    .rel_in_rsp_o       (axi_in_resp_o                          ),
+    .rel_out_req_o      (axi_out_req_o                          ),
+    .rel_out_rsp_i      (axi_out_resp_i                         ),
+    .core_req_i         (narrow_axi_mst_req[CoreReq]            ),
+    .core_rsp_o         (narrow_axi_mst_rsp[CoreReq]            ),
+    .tcdm_req_o         (narrow_axi_slv_req[TCDM]               ),
+    .tcdm_rsp_i         (narrow_axi_slv_rsp[TCDM]               ),
+    .periph_req_o       (narrow_axi_slv_req[ClusterPeripherals] ),
+    .periph_rsp_i       (narrow_axi_slv_rsp[ClusterPeripherals] ),
+    .ras_req_o          (narrow_axi_slv_req[ClusterRas]         ),
+    .ras_rsp_i          (narrow_axi_slv_rsp[ClusterRas]         ),
+    .sdma_req_i         (wide_axi_mst_req[SDMAMst]              ),
+    .sdma_rsp_o         (wide_axi_mst_rsp[SDMAMst]              ),
+    .icache_req_i       (wide_axi_mst_req[ICache]               ),
+    .icache_rsp_o       (wide_axi_mst_rsp[ICache]               ),
+    .tcdm_dma_req_o     (wide_axi_slv_req[TCDMDMA]              ),
+    .tcdm_dma_rsp_i     (wide_axi_slv_rsp[TCDMDMA]              ),
+    .bootrom_req_o      (wide_axi_slv_req[BootROM]              ),
+    .bootrom_rsp_i      (wide_axi_slv_rsp[BootROM]              )
   );
 
   addr_t ext_dma_req_q_addr_nontrunc;
@@ -1670,58 +1616,6 @@ module spatz_cluster
     .axi_rsp_i    (narrow_axi_mst_rsp[CoreReq])
   );
 
-  xbar_rule_t [NrNarrowRules-1:0] cluster_xbar_rules;
-
-  assign cluster_xbar_rules = '{
-    '{
-      idx       : TCDM,
-      start_addr: tcdm_start_address,
-      end_addr  : tcdm_end_address
-    },
-    '{
-      idx       : ClusterPeripherals,
-      start_addr: cluster_periph_start_address,
-      end_addr  : cluster_periph_end_address
-    },
-    '{
-      idx       : ClusterRas,
-      start_addr: cluster_ras_start_address,
-      end_addr  : cluster_ras_end_address
-    }
-  };
-
-  localparam bit   [ClusterXbarCfg.NoSlvPorts-1:0]                                                        ClusterEnableDefaultMstPort = '1;
-  localparam logic [ClusterXbarCfg.NoSlvPorts-1:0][cf_math_pkg::idx_width(ClusterXbarCfg.NoMstPorts)-1:0] ClusterXbarDefaultPort      = '{default: SoC};
-
-  axi_xbar #(
-    .Cfg           (ClusterXbarCfg   ),
-    .slv_aw_chan_t (axi_mst_aw_chan_t),
-    .mst_aw_chan_t (axi_slv_aw_chan_t),
-    .w_chan_t      (axi_mst_w_chan_t ),
-    .slv_b_chan_t  (axi_mst_b_chan_t ),
-    .mst_b_chan_t  (axi_slv_b_chan_t ),
-    .slv_ar_chan_t (axi_mst_ar_chan_t),
-    .mst_ar_chan_t (axi_slv_ar_chan_t),
-    .slv_r_chan_t  (axi_mst_r_chan_t ),
-    .mst_r_chan_t  (axi_slv_r_chan_t ),
-    .slv_req_t     (axi_mst_req_t    ),
-    .slv_resp_t    (axi_mst_resp_t   ),
-    .mst_req_t     (axi_slv_req_t    ),
-    .mst_resp_t    (axi_slv_resp_t   ),
-    .rule_t        (xbar_rule_t      )
-  ) i_cluster_xbar (
-    .clk_i                 (clk_i                      ),
-    .rst_ni                (rst_ni                     ),
-    .test_i                (1'b0                       ),
-    .slv_ports_req_i       (narrow_axi_mst_req         ),
-    .slv_ports_resp_o      (narrow_axi_mst_rsp         ),
-    .mst_ports_req_o       (narrow_axi_slv_req         ),
-    .mst_ports_resp_i      (narrow_axi_slv_rsp         ),
-    .addr_map_i            (cluster_xbar_rules         ),
-    .en_default_mst_port_i (ClusterEnableDefaultMstPort),
-    .default_mst_port_i    (ClusterXbarDefaultPort     )
-  );
-
   // ---------
   // Slaves
   // ---------
@@ -1913,61 +1807,6 @@ module spatz_cluster
   );
   `FF(bootrom_reg_rsp.ready, bootrom_reg_req.valid, 1'b0)
   assign bootrom_reg_rsp.error = 1'b0;
-
-  // Upsize the narrow SoC connection
-  `AXI_TYPEDEF_ALL(axi_mst_dma_narrow, addr_t, id_dma_mst_t, data_t, strb_t, user_t)
-  axi_mst_dma_narrow_req_t  narrow_axi_slv_req_soc;
-  axi_mst_dma_narrow_resp_t narrow_axi_slv_resp_soc;
-
-  axi_iw_converter #(
-    .AxiAddrWidth          (AxiAddrWidth             ),
-    .AxiDataWidth          (NarrowDataWidth          ),
-    .AxiUserWidth          (AxiUserWidth             ),
-    .AxiSlvPortIdWidth     (NarrowIdWidthOut         ),
-    .AxiSlvPortMaxUniqIds  (1                        ),
-    .AxiSlvPortMaxTxnsPerId(1                        ),
-    .AxiSlvPortMaxTxns     (1                        ),
-    .AxiMstPortIdWidth     (WideIdWidthIn            ),
-    .AxiMstPortMaxUniqIds  (1                        ),
-    .AxiMstPortMaxTxnsPerId(1                        ),
-    .slv_req_t             (axi_slv_req_t            ),
-    .slv_resp_t            (axi_slv_resp_t           ),
-    .mst_req_t             (axi_mst_dma_narrow_req_t ),
-    .mst_resp_t            (axi_mst_dma_narrow_resp_t)
-  ) i_soc_port_iw_convert (
-    .clk_i      (clk_i                   ),
-    .rst_ni     (rst_ni                  ),
-    .slv_req_i  (narrow_axi_slv_req[SoC] ),
-    .slv_resp_o (narrow_axi_slv_rsp[SoC] ),
-    .mst_req_o  (narrow_axi_slv_req_soc  ),
-    .mst_resp_i (narrow_axi_slv_resp_soc )
-  );
-
-  axi_dw_converter #(
-    .AxiAddrWidth       (AxiAddrWidth               ),
-    .AxiIdWidth         (WideIdWidthIn              ),
-    .AxiMaxReads        (2                          ),
-    .AxiSlvPortDataWidth(NarrowDataWidth            ),
-    .AxiMstPortDataWidth(AxiDataWidth               ),
-    .ar_chan_t          (axi_mst_dma_ar_chan_t      ),
-    .aw_chan_t          (axi_mst_dma_aw_chan_t      ),
-    .b_chan_t           (axi_mst_dma_b_chan_t       ),
-    .slv_r_chan_t       (axi_mst_dma_narrow_r_chan_t),
-    .slv_w_chan_t       (axi_mst_dma_narrow_b_chan_t),
-    .axi_slv_req_t      (axi_mst_dma_narrow_req_t   ),
-    .axi_slv_resp_t     (axi_mst_dma_narrow_resp_t  ),
-    .mst_r_chan_t       (axi_mst_dma_r_chan_t       ),
-    .mst_w_chan_t       (axi_mst_dma_w_chan_t       ),
-    .axi_mst_req_t      (axi_mst_dma_req_t          ),
-    .axi_mst_resp_t     (axi_mst_dma_resp_t         )
-  ) i_soc_port_dw_upsize (
-    .clk_i      (clk_i                        ),
-    .rst_ni     (rst_ni                       ),
-    .slv_req_i  (narrow_axi_slv_req_soc       ),
-    .slv_resp_o (narrow_axi_slv_resp_soc      ),
-    .mst_req_o  (wide_axi_mst_req[CoreReqWide]),
-    .mst_resp_i (wide_axi_mst_rsp[CoreReqWide])
-  );
 
   // --------------------
   // TCDM event counters
