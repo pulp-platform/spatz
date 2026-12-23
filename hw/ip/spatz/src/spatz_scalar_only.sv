@@ -75,7 +75,7 @@ module spatz_scalar_only import spatz_pkg::*; import rvv_pkg::*; import fpnew_pk
   logic             [2:0] resp_ready;
 
   status_t [2:0] fpu_status;
-  assign fpu_status_o = fpu_status[0];
+  assign fpu_status_o = (fpu_status[0] & fpu_status[1]) | (fpu_status[0] & fpu_status[2]) | (fpu_status[1] & fpu_status[2]);
 
   // Did we finish a memory request?
   logic  [2:0] fp_lsu_mem_finished    ;
@@ -83,11 +83,10 @@ module spatz_scalar_only import spatz_pkg::*; import rvv_pkg::*; import fpnew_pk
   dreq_t [2:0] fp_lsu_mem_req         ;
   assign spatz_mem_req_o = '0;
   assign spatz_mem_req_valid_o = '0;
-  assign fp_lsu_mem_req_o         = fp_lsu_mem_req[0];
-  assign spatz_mem_finished_o     = {1'b0, fp_lsu_mem_finished[0]};
-  assign spatz_mem_str_finished_o = {1'b0, fp_lsu_mem_str_finished[0]};
+  assign fp_lsu_mem_req_o         = (fp_lsu_mem_req[0] & fp_lsu_mem_req[1]) | (fp_lsu_mem_req[0] & fp_lsu_mem_req[2]) | (fp_lsu_mem_req[1] & fp_lsu_mem_req[2]);
+  assign spatz_mem_finished_o     = {1'b0, (fp_lsu_mem_finished[0] & fp_lsu_mem_finished[1]) | (fp_lsu_mem_finished[0] & fp_lsu_mem_finished[2]) | (fp_lsu_mem_finished[1] & fp_lsu_mem_finished[2])};
+  assign spatz_mem_str_finished_o = {1'b0, (fp_lsu_mem_str_finished[0] & fp_lsu_mem_str_finished[1]) | (fp_lsu_mem_str_finished[0] & fp_lsu_mem_str_finished[2]) | (fp_lsu_mem_str_finished[1] & fp_lsu_mem_str_finished[2])};
 
-  for(genvar i=0; i<3; i++) begin
     spatz_scalar_sequencer #(
       .dreq_t             (dreq_t              ),
       .drsp_t             (drsp_t              ),
@@ -99,29 +98,30 @@ module spatz_scalar_only import spatz_pkg::*; import rvv_pkg::*; import fpnew_pk
       .clk_i                    ( clk_i                  ),
       .rst_ni                   ( rst_ni                 ),
       // Snitch interface
-      .issue_req_i              ( issue_req_i            [i]),
-      .issue_valid_i            ( issue_valid_i          [i]),
-      .issue_ready_o            ( issue_ready_o          [i]),
-      .issue_rsp_o              ( issue_rsp_o            [i]),
-      .resp_o                   ( rsp_o                  [i]),
-      .resp_valid_o             ( rsp_valid_o            [i]),
-      .resp_ready_i             ( rsp_ready_i            [i]),
+      .issue_req_i              ( issue_req_i               ),
+      .issue_valid_i            ( issue_valid_i             ),
+      .issue_ready_o            ( issue_ready_o             ),
+      .issue_rsp_o              ( issue_rsp_o               ),
+      .resp_o                   ( rsp_o                     ),
+      .resp_valid_o             ( rsp_valid_o               ),
+      .resp_ready_i             ( rsp_ready_i               ),
       // Spatz interface
-      .issue_req_o              ( issue_req              [i]),
-      .issue_valid_o            ( issue_valid            [i]),
-      .issue_ready_i            ( issue_ready            [i]),
-      .issue_rsp_i              ( issue_rsp              [i]),
-      .resp_i                   ( resp                   [i]),
-      .resp_valid_i             ( resp_valid             [i]),
-      .resp_ready_o             ( resp_ready             [i]),
+      .issue_req_o              ( issue_req                 ),
+      .issue_valid_o            ( issue_valid               ),
+      .issue_ready_i            ( issue_ready               ),
+      .issue_rsp_i              ( issue_rsp                 ),
+      .resp_i                   ( resp                      ),
+      .resp_valid_i             ( resp_valid                ),
+      .resp_ready_o             ( resp_ready                ),
       // Memory interface
-      .fp_lsu_mem_req_o         ( fp_lsu_mem_req         [i]),
-      .fp_lsu_mem_rsp_i         ( fp_lsu_mem_rsp_i          ),
-      .fp_lsu_mem_finished_o    ( fp_lsu_mem_finished    [i]),
-      .fp_lsu_mem_str_finished_o( fp_lsu_mem_str_finished[i]),
+      .fp_lsu_mem_req_o         ( fp_lsu_mem_req            ),
+      .fp_lsu_mem_rsp_i         ( {3{fp_lsu_mem_rsp_i}}     ),
+      .fp_lsu_mem_finished_o    ( fp_lsu_mem_finished       ),
+      .fp_lsu_mem_str_finished_o( fp_lsu_mem_str_finished   ),
       // Spatz VLSU side channel
-      .spatz_mem_finished_i     ( 1'b0                      ),
-      .spatz_mem_str_finished_i ( 1'b0                      )
+      .spatz_mem_finished_i     ( '0                        ),
+      .spatz_mem_str_finished_i ( '0                        ),
+      .sequencer_correctable_fault_o()
     );
 
     spatz_scalar_unit #(
@@ -137,18 +137,17 @@ module spatz_scalar_only import spatz_pkg::*; import rvv_pkg::*; import fpnew_pk
       .rst_ni           (rst_ni             ),
       .hart_id_i        (hart_id_i          ),
       // X-intf
-      .issue_valid_i    (issue_valid     [i]),
-      .issue_ready_o    (issue_ready     [i]),
-      .issue_req_i      (issue_req       [i]),
-      .issue_rsp_o      (issue_rsp       [i]),
-      .rsp_valid_o      (resp_valid      [i]),
-      .rsp_ready_i      (resp_ready      [i]),
-      .rsp_o            (resp            [i]),
+      .issue_valid_i    (issue_valid        ),
+      .issue_ready_o    (issue_ready        ),
+      .issue_req_i      (issue_req          ),
+      .issue_rsp_o      (issue_rsp          ),
+      .rsp_valid_o      (resp_valid         ),
+      .rsp_ready_i      (resp_ready         ),
+      .rsp_o            (resp               ),
       // FPU side channel
-      .fpu_rnd_mode_i   (fpu_rnd_mode_i     ),
-      .fpu_fmt_mode_i   (fpu_fmt_mode_i     ),
-      .fpu_status_o     (fpu_status      [i])
+      .fpu_rnd_mode_i   ({3{fpu_rnd_mode_i}}),
+      .fpu_fmt_mode_i   ({3{fpu_fmt_mode_i}}),
+      .fpu_status_o     (fpu_status         )
     );
-  end
 
 endmodule : spatz_scalar_only

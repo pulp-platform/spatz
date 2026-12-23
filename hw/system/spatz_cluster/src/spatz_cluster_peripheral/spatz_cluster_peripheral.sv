@@ -38,14 +38,13 @@ module spatz_cluster_peripheral
   input  dma_events_t                dma_events_i,
   input  snitch_icache_pkg::icache_l0_events_t [NrCores-1:0] icache_events_i,
 
-  output logic [31:0]                                     quad_cfg_array_o,
-  output logic [47:0]                                     perf_counter_o,
-  output logic                                            tcdm_init_o,
-  input  logic                                            tcdm_init_busy_i,
-  output logic [31:0]                                     tcdm_scrub_interval_o,
-  // TMR mismatch anywhere in the peripheral's storage (one-cycle pulse per
-  // corrected upset)
-  output logic                                            tmr_fault_o
+  output logic [47:0]                perf_counter_o,
+  output logic [31:0]                quad_cfg_array_o,
+  output logic                       tcdm_init_o,
+  input  logic                       tcdm_init_busy_i,
+  output logic [31:0]                tcdm_scrub_interval_o,
+  // Any TMR replica mismatch in this module (correctable, one-cycle pulse)
+  output logic                       tmr_fault_o
 );
 
   // ---------------------------------------------------------------------------
