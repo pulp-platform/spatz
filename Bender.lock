@@ -41,7 +41,7 @@ packages:
     dependencies:
     - common_cells
   cluster_icache:
-    revision: d2385934d1f934a60f0ab2d018b7acda1afc7a56
+    revision: 0f42fba6fc32c00da7c11c1b26a3a975b75a9a63
     version: null
     source:
       Git: https://github.com/pulp-platform/cluster_icache.git
