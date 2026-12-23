@@ -20,7 +20,7 @@ dependencies:
   riscv-dbg:          { git: "https://github.com/pulp-platform/riscv-dbg.git",           version: 0.10.0         }
   tech_cells_generic: { git: "https://github.com/pulp-platform/tech_cells_generic.git",  version: 0.2.13         }
   redundancy_cells  : { git: "https://github.com/pulp-platform/redundancy_cells.git",    rev:     dora           }
-  obi:                { git: "https://github.com/pulp-platform/obi.git",                 rev:     dcamma/obi     }
+  obi:                { git: "https://github.com/pulp-platform/obi.git",                 rev:     dora           }
   axi_obi:            { git: "https://github.com/pulp-platform/axi_obi.git",             rev:     205c9bb3       }
   reri:               { git: "https://iis-git.ee.ethz.ch/space-pulp/reri.git",           rev:     dcamma/dora    }
   quadrilatero      : { git: "https://iis-git.ee.ethz.ch/quadrilatero/quadrilatero.git", rev:     dcamma/dora    }
