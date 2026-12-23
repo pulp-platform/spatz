@@ -28,8 +28,6 @@ module reqrsp_demux #(
     output req_t [NrPorts-1:0] mst_req_o,
     input  rsp_t [NrPorts-1:0] mst_rsp_i,
     output logic               fault_o
-    input  rsp_t [NrPorts-1:0] mst_rsp_i,
-    output logic                fault_o
 );
 
   logic [NrPorts-1:0] fwd;
