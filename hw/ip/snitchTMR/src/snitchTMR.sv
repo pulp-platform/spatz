@@ -330,6 +330,24 @@ wire [1:0] sie_dVotedA;
 wor seip_dTmrErrorA;
 wire seip_dVotedA;
 wor scratch_dTmrErrorA;
+wor mseg_dTmrErrorA;
+wor mseg_dTmrErrorB;
+wor mseg_dTmrErrorC;
+wire [AddrWidth>32 ? (AddrWidth-32-1) : 0:0] mseg_dVotedA;
+wire [AddrWidth>32 ? (AddrWidth-32-1) : 0:0] mseg_dVotedB;
+wire [AddrWidth>32 ? (AddrWidth-32-1) : 0:0] mseg_dVotedC;
+wor acc_mem_cnt_dTmrErrorA;
+wor acc_mem_cnt_dTmrErrorB;
+wor acc_mem_cnt_dTmrErrorC;
+wire [2:0] acc_mem_cnt_dVotedA;
+wire [2:0] acc_mem_cnt_dVotedB;
+wire [2:0] acc_mem_cnt_dVotedC;
+wor acc_mem_str_cnt_dTmrErrorA;
+wor acc_mem_str_cnt_dTmrErrorB;
+wor acc_mem_str_cnt_dTmrErrorC;
+wire [2:0] acc_mem_str_cnt_dVotedA;
+wire [2:0] acc_mem_str_cnt_dVotedB;
+wire [2:0] acc_mem_str_cnt_dVotedC;
 wire [1:0] [31:0] scratch_dVotedA;
 wor scip_dTmrErrorA;
 wire scip_dVotedA;
@@ -419,6 +437,15 @@ wor acc_data_opTmrError;
 wire [31:0] acc_data_op;
 logic snitch_regfile_tmr_fault;
 assign core_tmr_fault_o =
+  mseg_dTmrErrorA |
+  mseg_dTmrErrorB |
+  mseg_dTmrErrorC |
+  acc_mem_cnt_dTmrErrorA |
+  acc_mem_cnt_dTmrErrorB |
+  acc_mem_cnt_dTmrErrorC |
+  acc_mem_str_cnt_dTmrErrorA |
+  acc_mem_str_cnt_dTmrErrorB |
+  acc_mem_str_cnt_dTmrErrorC |
   acc_data_opTmrError |
   acc_preadyTmrError |
   acc_qreq_addrTmrError |
@@ -576,12 +603,14 @@ logic any_interrupt_pendingA;
 logic any_interrupt_pendingB;
 logic any_interrupt_pendingC;
 logic [31:0] pc_dA;
+logic pc_wrA, pc_wrB, pc_wrC;
 logic [31:0] pc_dB;
 logic [31:0] pc_dC;
 logic [31:0] pc_qA;
 logic [31:0] pc_qB;
 logic [31:0] pc_qC;
 logic wfi_dA;
+logic wfi_wrA, wfi_wrB, wfi_wrC;
 logic wfi_dB;
 logic wfi_dC;
 logic wfi_qA;
@@ -663,6 +692,7 @@ logic [0:0] gpr_weA;
 logic [0:0] gpr_weB;
 logic [0:0] gpr_weC;
 logic [2**RegWidth - 1:0] sb_dA;
+logic sb_wrA, sb_wrB, sb_wrC;
 logic [2**RegWidth - 1:0] sb_dB;
 logic [2**RegWidth - 1:0] sb_dC;
 logic [2**RegWidth - 1:0] sb_qA;
@@ -879,108 +909,126 @@ logic csr_enA;
 logic csr_enB;
 logic csr_enC;
 logic [1:0] [31:0] scratch_dA;
+logic scratch_wrA, scratch_wrB, scratch_wrC;
 logic [1:0] [31:0] scratch_dB;
 logic [1:0] [31:0] scratch_dC;
 logic [1:0] [31:0] scratch_qA;
 logic [1:0] [31:0] scratch_qB;
 logic [1:0] [31:0] scratch_qC;
 logic [1:0] [31:0] epc_dA;
+logic epc_wrA, epc_wrB, epc_wrC;
 logic [1:0] [31:0] epc_dB;
 logic [1:0] [31:0] epc_dC;
 logic [1:0] [31:0] epc_qA;
 logic [1:0] [31:0] epc_qB;
 logic [1:0] [31:0] epc_qC;
 logic [0:0] [31:2] tvec_dA;
+logic tvec_wrA, tvec_wrB, tvec_wrC;
 logic [0:0] [31:2] tvec_dB;
 logic [0:0] [31:2] tvec_dC;
 logic [0:0] [31:2] tvec_qA;
 logic [0:0] [31:2] tvec_qB;
 logic [0:0] [31:2] tvec_qC;
 logic [0:0] [4:0] cause_dA;
+logic cause_wrA, cause_wrB, cause_wrC;
 logic [0:0] [4:0] cause_dB;
 logic [0:0] [4:0] cause_dC;
 logic [0:0] [4:0] cause_qA;
 logic [0:0] [4:0] cause_qB;
 logic [0:0] [4:0] cause_qC;
 logic [0:0] cause_irq_dA;
+logic cause_irq_wrA, cause_irq_wrB, cause_irq_wrC;
 logic [0:0] cause_irq_dB;
 logic [0:0] cause_irq_dC;
 logic [0:0] cause_irq_qA;
 logic [0:0] cause_irq_qB;
 logic [0:0] cause_irq_qC;
 logic spp_dA;
+logic spp_wrA, spp_wrB, spp_wrC;
 logic spp_dB;
 logic spp_dC;
 logic spp_qA;
 logic spp_qB;
 logic spp_qC;
 snitch_pkg::priv_lvl_t mpp_dA;
+logic mpp_wrA, mpp_wrB, mpp_wrC;
 snitch_pkg::priv_lvl_t mpp_dB;
 snitch_pkg::priv_lvl_t mpp_dC;
 snitch_pkg::priv_lvl_t mpp_qA;
 snitch_pkg::priv_lvl_t mpp_qB;
 snitch_pkg::priv_lvl_t mpp_qC;
 logic [0:0] ie_dA;
+logic ie_wrA, ie_wrB, ie_wrC;
 logic [0:0] ie_dB;
 logic [0:0] ie_dC;
 logic [0:0] ie_qA;
 logic [0:0] ie_qB;
 logic [0:0] ie_qC;
 logic [0:0] pie_dA;
+logic pie_wrA, pie_wrB, pie_wrC;
 logic [0:0] pie_dB;
 logic [0:0] pie_dC;
 logic [0:0] pie_qA;
 logic [0:0] pie_qB;
 logic [0:0] pie_qC;
 logic [1:0] eie_dA;
+logic eie_wrA, eie_wrB, eie_wrC;
 logic [1:0] eie_dB;
 logic [1:0] eie_dC;
 logic [1:0] eie_qA;
 logic [1:0] eie_qB;
 logic [1:0] eie_qC;
 logic [1:0] tie_dA;
+logic tie_wrA, tie_wrB, tie_wrC;
 logic [1:0] tie_dB;
 logic [1:0] tie_dC;
 logic [1:0] tie_qA;
 logic [1:0] tie_qB;
 logic [1:0] tie_qC;
 logic [1:0] sie_dA;
+logic sie_wrA, sie_wrB, sie_wrC;
 logic [1:0] sie_dB;
 logic [1:0] sie_dC;
 logic [1:0] sie_qA;
 logic [1:0] sie_qB;
 logic [1:0] sie_qC;
 logic [1:0] cie_dA;
+logic cie_wrA, cie_wrB, cie_wrC;
 logic [1:0] cie_dB;
 logic [1:0] cie_dC;
 logic [1:0] cie_qA;
 logic [1:0] cie_qB;
 logic [1:0] cie_qC;
 logic seip_dA;
+logic seip_wrA, seip_wrB, seip_wrC;
 logic seip_dB;
 logic seip_dC;
 logic seip_qA;
 logic seip_qB;
 logic seip_qC;
 logic stip_dA;
+logic stip_wrA, stip_wrB, stip_wrC;
 logic stip_dB;
 logic stip_dC;
 logic stip_qA;
 logic stip_qB;
 logic stip_qC;
 logic ssip_dA;
+logic ssip_wrA, ssip_wrB, ssip_wrC;
 logic ssip_dB;
 logic ssip_dC;
 logic ssip_qA;
 logic ssip_qB;
 logic ssip_qC;
 logic scip_dA;
+logic scip_wrA, scip_wrB, scip_wrC;
 logic scip_dB;
 logic scip_dC;
 logic scip_qA;
 logic scip_qB;
 logic scip_qC;
 snitch_pkg::priv_lvl_t priv_lvl_dA;
+logic priv_lvl_wrA, priv_lvl_wrB, priv_lvl_wrC;
 snitch_pkg::priv_lvl_t priv_lvl_dB;
 snitch_pkg::priv_lvl_t priv_lvl_dC;
 snitch_pkg::priv_lvl_t priv_lvl_qA;
@@ -991,30 +1039,35 @@ wire satp_t satp_dVotedB;
 wire satp_t satp_dVotedA;
 wire satp_t satp_q;
 satp_t satp_dA;
+logic satp_wrA, satp_wrB, satp_wrC;
 satp_t satp_dB;
 satp_t satp_dC;
 satp_t satp_qA;
 satp_t satp_qB;
 satp_t satp_qC;
 dm::dcsr_t dcsr_dA;
+logic dcsr_wrA, dcsr_wrB, dcsr_wrC;
 dm::dcsr_t dcsr_dB;
 dm::dcsr_t dcsr_dC;
 dm::dcsr_t dcsr_qA;
 dm::dcsr_t dcsr_qB;
 dm::dcsr_t dcsr_qC;
 logic [31:0] dpc_dA;
+logic dpc_wrA, dpc_wrB, dpc_wrC;
 logic [31:0] dpc_dB;
 logic [31:0] dpc_dC;
 logic [31:0] dpc_qA;
 logic [31:0] dpc_qB;
 logic [31:0] dpc_qC;
 logic [31:0] dscratch_dA;
+logic dscratch_wrA, dscratch_wrB, dscratch_wrC;
 logic [31:0] dscratch_dB;
 logic [31:0] dscratch_dC;
 logic [31:0] dscratch_qA;
 logic [31:0] dscratch_qB;
 logic [31:0] dscratch_qC;
 logic debug_dA;
+logic debug_wrA, debug_wrB, debug_wrC;
 logic debug_dB;
 logic debug_dC;
 logic debug_qA;
@@ -1029,7 +1082,9 @@ always_ff @( posedge clk_iA or posedge rst_iA )
       end
     else
       begin
-        scratch_qA <= scratch_dVotedA;
+        scratch_qA <= ((scratch_wrA&scratch_wrB)|(scratch_wrB&scratch_wrC)|(scratch_wrA&scratch_wrC)|
+                      scratch_dTmrErrorA|scratch_dTmrErrorB|scratch_dTmrErrorC)
+                      ? scratch_dVotedA : scratch_qA;
       end
   end
 
@@ -1041,7 +1096,9 @@ always_ff @( posedge clk_iB or posedge rst_iB )
       end
     else
       begin
-        scratch_qB <= scratch_dVotedB;
+        scratch_qB <= ((scratch_wrA&scratch_wrB)|(scratch_wrB&scratch_wrC)|(scratch_wrA&scratch_wrC)|
+                      scratch_dTmrErrorA|scratch_dTmrErrorB|scratch_dTmrErrorC)
+                      ? scratch_dVotedB : scratch_qB;
       end
   end
 
@@ -1053,7 +1110,9 @@ always_ff @( posedge clk_iC or posedge rst_iC )
       end
     else
       begin
-        scratch_qC <= scratch_dVotedC;
+        scratch_qC <= ((scratch_wrA&scratch_wrB)|(scratch_wrB&scratch_wrC)|(scratch_wrA&scratch_wrC)|
+                      scratch_dTmrErrorA|scratch_dTmrErrorB|scratch_dTmrErrorC)
+                      ? scratch_dVotedC : scratch_qC;
       end
   end
 
@@ -1065,7 +1124,9 @@ always_ff @( posedge clk_iA or posedge rst_iA )
       end
     else
       begin
-        tvec_qA <= tvec_dVotedA;
+        tvec_qA <= ((tvec_wrA&tvec_wrB)|(tvec_wrB&tvec_wrC)|(tvec_wrA&tvec_wrC)|
+                   tvec_dTmrErrorA|tvec_dTmrErrorB|tvec_dTmrErrorC)
+                   ? tvec_dVotedA : tvec_qA;
       end
   end
 
@@ -1077,7 +1138,9 @@ always_ff @( posedge clk_iB or posedge rst_iB )
       end
     else
       begin
-        tvec_qB <= tvec_dVotedB;
+        tvec_qB <= ((tvec_wrA&tvec_wrB)|(tvec_wrB&tvec_wrC)|(tvec_wrA&tvec_wrC)|
+                   tvec_dTmrErrorA|tvec_dTmrErrorB|tvec_dTmrErrorC)
+                   ? tvec_dVotedB : tvec_qB;
       end
   end
 
@@ -1089,7 +1152,9 @@ always_ff @( posedge clk_iC or posedge rst_iC )
       end
     else
       begin
-        tvec_qC <= tvec_dVotedC;
+        tvec_qC <= ((tvec_wrA&tvec_wrB)|(tvec_wrB&tvec_wrC)|(tvec_wrA&tvec_wrC)|
+                   tvec_dTmrErrorA|tvec_dTmrErrorB|tvec_dTmrErrorC)
+                   ? tvec_dVotedC : tvec_qC;
       end
   end
 
@@ -1101,7 +1166,9 @@ always_ff @( posedge clk_iA or posedge rst_iA )
       end
     else
       begin
-        epc_qA <= epc_dVotedA;
+        epc_qA <= ((epc_wrA&epc_wrB)|(epc_wrB&epc_wrC)|(epc_wrA&epc_wrC)|
+                  epc_dTmrErrorA|epc_dTmrErrorB|epc_dTmrErrorC)
+                  ? epc_dVotedA : epc_qA;
       end
   end
 
@@ -1113,7 +1180,9 @@ always_ff @( posedge clk_iB or posedge rst_iB )
       end
     else
       begin
-        epc_qB <= epc_dVotedB;
+        epc_qB <= ((epc_wrA&epc_wrB)|(epc_wrB&epc_wrC)|(epc_wrA&epc_wrC)|
+                  epc_dTmrErrorA|epc_dTmrErrorB|epc_dTmrErrorC)
+                  ? epc_dVotedB : epc_qB;
       end
   end
 
@@ -1125,7 +1194,9 @@ always_ff @( posedge clk_iC or posedge rst_iC )
       end
     else
       begin
-        epc_qC <= epc_dVotedC;
+        epc_qC <= ((epc_wrA&epc_wrB)|(epc_wrB&epc_wrC)|(epc_wrA&epc_wrC)|
+                  epc_dTmrErrorA|epc_dTmrErrorB|epc_dTmrErrorC)
+                  ? epc_dVotedC : epc_qC;
       end
   end
 
@@ -1137,7 +1208,9 @@ always_ff @( posedge clk_iA or posedge rst_iA )
       end
     else
       begin
-        satp_qA <= satp_dVotedA;
+        satp_qA <= ((satp_wrA&satp_wrB)|(satp_wrB&satp_wrC)|(satp_wrA&satp_wrC)|
+                   satp_dTmrErrorA|satp_dTmrErrorB|satp_dTmrErrorC)
+                   ? satp_dVotedA : satp_qA;
       end
   end
 
@@ -1149,7 +1222,9 @@ always_ff @( posedge clk_iB or posedge rst_iB )
       end
     else
       begin
-        satp_qB <= satp_dVotedB;
+        satp_qB <= ((satp_wrA&satp_wrB)|(satp_wrB&satp_wrC)|(satp_wrA&satp_wrC)|
+                   satp_dTmrErrorA|satp_dTmrErrorB|satp_dTmrErrorC)
+                   ? satp_dVotedB : satp_qB;
       end
   end
 
@@ -1161,7 +1236,9 @@ always_ff @( posedge clk_iC or posedge rst_iC )
       end
     else
       begin
-        satp_qC <= satp_dVotedC;
+        satp_qC <= ((satp_wrA&satp_wrB)|(satp_wrB&satp_wrC)|(satp_wrA&satp_wrC)|
+                   satp_dTmrErrorA|satp_dTmrErrorB|satp_dTmrErrorC)
+                   ? satp_dVotedC : satp_qC;
       end
   end
 
@@ -1173,7 +1250,9 @@ always_ff @( posedge clk_iA or posedge rst_iA )
       end
     else
       begin
-        cause_qA <= cause_dVotedA;
+        cause_qA <= ((cause_wrA&cause_wrB)|(cause_wrB&cause_wrC)|(cause_wrA&cause_wrC)|
+                    cause_dTmrErrorA|cause_dTmrErrorB|cause_dTmrErrorC)
+                    ? cause_dVotedA : cause_qA;
       end
   end
 
@@ -1185,7 +1264,9 @@ always_ff @( posedge clk_iB or posedge rst_iB )
       end
     else
       begin
-        cause_qB <= cause_dVotedB;
+        cause_qB <= ((cause_wrA&cause_wrB)|(cause_wrB&cause_wrC)|(cause_wrA&cause_wrC)|
+                    cause_dTmrErrorA|cause_dTmrErrorB|cause_dTmrErrorC)
+                    ? cause_dVotedB : cause_qB;
       end
   end
 
@@ -1197,7 +1278,9 @@ always_ff @( posedge clk_iC or posedge rst_iC )
       end
     else
       begin
-        cause_qC <= cause_dVotedC;
+        cause_qC <= ((cause_wrA&cause_wrB)|(cause_wrB&cause_wrC)|(cause_wrA&cause_wrC)|
+                    cause_dTmrErrorA|cause_dTmrErrorB|cause_dTmrErrorC)
+                    ? cause_dVotedC : cause_qC;
       end
   end
 
@@ -1209,7 +1292,9 @@ always_ff @( posedge clk_iA or posedge rst_iA )
       end
     else
       begin
-        cause_irq_qA <= cause_irq_dVotedA;
+        cause_irq_qA <= ((cause_irq_wrA&cause_irq_wrB)|(cause_irq_wrB&cause_irq_wrC)|(cause_irq_wrA&cause_irq_wrC)|
+                        cause_irq_dTmrErrorA|cause_irq_dTmrErrorB|cause_irq_dTmrErrorC)
+                        ? cause_irq_dVotedA : cause_irq_qA;
       end
   end
 
@@ -1221,7 +1306,9 @@ always_ff @( posedge clk_iB or posedge rst_iB )
       end
     else
       begin
-        cause_irq_qB <= cause_irq_dVotedB;
+        cause_irq_qB <= ((cause_irq_wrA&cause_irq_wrB)|(cause_irq_wrB&cause_irq_wrC)|(cause_irq_wrA&cause_irq_wrC)|
+                        cause_irq_dTmrErrorA|cause_irq_dTmrErrorB|cause_irq_dTmrErrorC)
+                        ? cause_irq_dVotedB : cause_irq_qB;
       end
   end
 
@@ -1233,7 +1320,9 @@ always_ff @( posedge clk_iC or posedge rst_iC )
       end
     else
       begin
-        cause_irq_qC <= cause_irq_dVotedC;
+        cause_irq_qC <= ((cause_irq_wrA&cause_irq_wrB)|(cause_irq_wrB&cause_irq_wrC)|(cause_irq_wrA&cause_irq_wrC)|
+                        cause_irq_dTmrErrorA|cause_irq_dTmrErrorB|cause_irq_dTmrErrorC)
+                        ? cause_irq_dVotedC : cause_irq_qC;
       end
   end
 
@@ -1245,7 +1334,9 @@ always_ff @( posedge clk_iA or posedge rst_iA )
       end
     else
       begin
-        priv_lvl_qA <= priv_lvl_dVotedA;
+        priv_lvl_qA <= ((priv_lvl_wrA&priv_lvl_wrB)|(priv_lvl_wrB&priv_lvl_wrC)|(priv_lvl_wrA&priv_lvl_wrC)|
+                       priv_lvl_dTmrErrorA|priv_lvl_dTmrErrorB|priv_lvl_dTmrErrorC)
+                       ? priv_lvl_dVotedA : priv_lvl_qA;
       end
   end
 
@@ -1257,7 +1348,9 @@ always_ff @( posedge clk_iB or posedge rst_iB )
       end
     else
       begin
-        priv_lvl_qB <= priv_lvl_dVotedB;
+        priv_lvl_qB <= ((priv_lvl_wrA&priv_lvl_wrB)|(priv_lvl_wrB&priv_lvl_wrC)|(priv_lvl_wrA&priv_lvl_wrC)|
+                       priv_lvl_dTmrErrorA|priv_lvl_dTmrErrorB|priv_lvl_dTmrErrorC)
+                       ? priv_lvl_dVotedB : priv_lvl_qB;
       end
   end
 
@@ -1269,7 +1362,9 @@ always_ff @( posedge clk_iC or posedge rst_iC )
       end
     else
       begin
-        priv_lvl_qC <= priv_lvl_dVotedC;
+        priv_lvl_qC <= ((priv_lvl_wrA&priv_lvl_wrB)|(priv_lvl_wrB&priv_lvl_wrC)|(priv_lvl_wrA&priv_lvl_wrC)|
+                       priv_lvl_dTmrErrorA|priv_lvl_dTmrErrorB|priv_lvl_dTmrErrorC)
+                       ? priv_lvl_dVotedC : priv_lvl_qC;
       end
   end
 
@@ -1281,7 +1376,9 @@ always_ff @( posedge clk_iA or posedge rst_iA )
       end
     else
       begin
-        mpp_qA <= mpp_dVotedA;
+        mpp_qA <= ((mpp_wrA&mpp_wrB)|(mpp_wrB&mpp_wrC)|(mpp_wrA&mpp_wrC)|
+                  mpp_dTmrErrorA|mpp_dTmrErrorB|mpp_dTmrErrorC)
+                  ? mpp_dVotedA : mpp_qA;
       end
   end
 
@@ -1293,7 +1390,9 @@ always_ff @( posedge clk_iB or posedge rst_iB )
       end
     else
       begin
-        mpp_qB <= mpp_dVotedB;
+        mpp_qB <= ((mpp_wrA&mpp_wrB)|(mpp_wrB&mpp_wrC)|(mpp_wrA&mpp_wrC)|
+                  mpp_dTmrErrorA|mpp_dTmrErrorB|mpp_dTmrErrorC)
+                  ? mpp_dVotedB : mpp_qB;
       end
   end
 
@@ -1305,7 +1404,9 @@ always_ff @( posedge clk_iC or posedge rst_iC )
       end
     else
       begin
-        mpp_qC <= mpp_dVotedC;
+        mpp_qC <= ((mpp_wrA&mpp_wrB)|(mpp_wrB&mpp_wrC)|(mpp_wrA&mpp_wrC)|
+                  mpp_dTmrErrorA|mpp_dTmrErrorB|mpp_dTmrErrorC)
+                  ? mpp_dVotedC : mpp_qC;
       end
   end
 
@@ -1317,7 +1418,9 @@ always_ff @( posedge clk_iA or posedge rst_iA )
       end
     else
       begin
-        spp_qA <= spp_dVotedA;
+        spp_qA <= ((spp_wrA&spp_wrB)|(spp_wrB&spp_wrC)|(spp_wrA&spp_wrC)|
+                  spp_dTmrErrorA|spp_dTmrErrorB|spp_dTmrErrorC)
+                  ? spp_dVotedA : spp_qA;
       end
   end
 
@@ -1329,7 +1432,9 @@ always_ff @( posedge clk_iB or posedge rst_iB )
       end
     else
       begin
-        spp_qB <= spp_dVotedB;
+        spp_qB <= ((spp_wrA&spp_wrB)|(spp_wrB&spp_wrC)|(spp_wrA&spp_wrC)|
+                  spp_dTmrErrorA|spp_dTmrErrorB|spp_dTmrErrorC)
+                  ? spp_dVotedB : spp_qB;
       end
   end
 
@@ -1341,7 +1446,9 @@ always_ff @( posedge clk_iC or posedge rst_iC )
       end
     else
       begin
-        spp_qC <= spp_dVotedC;
+        spp_qC <= ((spp_wrA&spp_wrB)|(spp_wrB&spp_wrC)|(spp_wrA&spp_wrC)|
+                  spp_dTmrErrorA|spp_dTmrErrorB|spp_dTmrErrorC)
+                  ? spp_dVotedC : spp_qC;
       end
   end
 
@@ -1353,7 +1460,9 @@ always_ff @( posedge clk_iA or posedge rst_iA )
       end
     else
       begin
-        ie_qA <= ie_dVotedA;
+        ie_qA <= ((ie_wrA&ie_wrB)|(ie_wrB&ie_wrC)|(ie_wrA&ie_wrC)|
+                 ie_dTmrErrorA|ie_dTmrErrorB|ie_dTmrErrorC)
+                 ? ie_dVotedA : ie_qA;
       end
   end
 
@@ -1365,7 +1474,9 @@ always_ff @( posedge clk_iB or posedge rst_iB )
       end
     else
       begin
-        ie_qB <= ie_dVotedB;
+        ie_qB <= ((ie_wrA&ie_wrB)|(ie_wrB&ie_wrC)|(ie_wrA&ie_wrC)|
+                 ie_dTmrErrorA|ie_dTmrErrorB|ie_dTmrErrorC)
+                 ? ie_dVotedB : ie_qB;
       end
   end
 
@@ -1377,7 +1488,9 @@ always_ff @( posedge clk_iC or posedge rst_iC )
       end
     else
       begin
-        ie_qC <= ie_dVotedC;
+        ie_qC <= ((ie_wrA&ie_wrB)|(ie_wrB&ie_wrC)|(ie_wrA&ie_wrC)|
+                 ie_dTmrErrorA|ie_dTmrErrorB|ie_dTmrErrorC)
+                 ? ie_dVotedC : ie_qC;
       end
   end
 
@@ -1389,7 +1502,9 @@ always_ff @( posedge clk_iA or posedge rst_iA )
       end
     else
       begin
-        pie_qA <= pie_dVotedA;
+        pie_qA <= ((pie_wrA&pie_wrB)|(pie_wrB&pie_wrC)|(pie_wrA&pie_wrC)|
+                  pie_dTmrErrorA|pie_dTmrErrorB|pie_dTmrErrorC)
+                  ? pie_dVotedA : pie_qA;
       end
   end
 
@@ -1401,7 +1516,9 @@ always_ff @( posedge clk_iB or posedge rst_iB )
       end
     else
       begin
-        pie_qB <= pie_dVotedB;
+        pie_qB <= ((pie_wrA&pie_wrB)|(pie_wrB&pie_wrC)|(pie_wrA&pie_wrC)|
+                  pie_dTmrErrorA|pie_dTmrErrorB|pie_dTmrErrorC)
+                  ? pie_dVotedB : pie_qB;
       end
   end
 
@@ -1413,7 +1530,9 @@ always_ff @( posedge clk_iC or posedge rst_iC )
       end
     else
       begin
-        pie_qC <= pie_dVotedC;
+        pie_qC <= ((pie_wrA&pie_wrB)|(pie_wrB&pie_wrC)|(pie_wrA&pie_wrC)|
+                  pie_dTmrErrorA|pie_dTmrErrorB|pie_dTmrErrorC)
+                  ? pie_dVotedC : pie_qC;
       end
   end
 
@@ -1425,7 +1544,9 @@ always_ff @( posedge clk_iA or posedge rst_iA )
       end
     else
       begin
-        eie_qA <= eie_dVotedA;
+        eie_qA <= ((eie_wrA&eie_wrB)|(eie_wrB&eie_wrC)|(eie_wrA&eie_wrC)|
+                  eie_dTmrErrorA|eie_dTmrErrorB|eie_dTmrErrorC)
+                  ? eie_dVotedA : eie_qA;
       end
   end
 
@@ -1437,7 +1558,9 @@ always_ff @( posedge clk_iB or posedge rst_iB )
       end
     else
       begin
-        eie_qB <= eie_dVotedB;
+        eie_qB <= ((eie_wrA&eie_wrB)|(eie_wrB&eie_wrC)|(eie_wrA&eie_wrC)|
+                  eie_dTmrErrorA|eie_dTmrErrorB|eie_dTmrErrorC)
+                  ? eie_dVotedB : eie_qB;
       end
   end
 
@@ -1449,7 +1572,9 @@ always_ff @( posedge clk_iC or posedge rst_iC )
       end
     else
       begin
-        eie_qC <= eie_dVotedC;
+        eie_qC <= ((eie_wrA&eie_wrB)|(eie_wrB&eie_wrC)|(eie_wrA&eie_wrC)|
+                  eie_dTmrErrorA|eie_dTmrErrorB|eie_dTmrErrorC)
+                  ? eie_dVotedC : eie_qC;
       end
   end
 
@@ -1461,7 +1586,9 @@ always_ff @( posedge clk_iA or posedge rst_iA )
       end
     else
       begin
-        tie_qA <= tie_dVotedA;
+        tie_qA <= ((tie_wrA&tie_wrB)|(tie_wrB&tie_wrC)|(tie_wrA&tie_wrC)|
+                  tie_dTmrErrorA|tie_dTmrErrorB|tie_dTmrErrorC)
+                  ? tie_dVotedA : tie_qA;
       end
   end
 
@@ -1473,7 +1600,9 @@ always_ff @( posedge clk_iB or posedge rst_iB )
       end
     else
       begin
-        tie_qB <= tie_dVotedB;
+        tie_qB <= ((tie_wrA&tie_wrB)|(tie_wrB&tie_wrC)|(tie_wrA&tie_wrC)|
+                  tie_dTmrErrorA|tie_dTmrErrorB|tie_dTmrErrorC)
+                  ? tie_dVotedB : tie_qB;
       end
   end
 
@@ -1485,7 +1614,9 @@ always_ff @( posedge clk_iC or posedge rst_iC )
       end
     else
       begin
-        tie_qC <= tie_dVotedC;
+        tie_qC <= ((tie_wrA&tie_wrB)|(tie_wrB&tie_wrC)|(tie_wrA&tie_wrC)|
+                  tie_dTmrErrorA|tie_dTmrErrorB|tie_dTmrErrorC)
+                  ? tie_dVotedC : tie_qC;
       end
   end
 
@@ -1497,7 +1628,9 @@ always_ff @( posedge clk_iA or posedge rst_iA )
       end
     else
       begin
-        sie_qA <= sie_dVotedA;
+        sie_qA <= ((sie_wrA&sie_wrB)|(sie_wrB&sie_wrC)|(sie_wrA&sie_wrC)|
+                  sie_dTmrErrorA|sie_dTmrErrorB|sie_dTmrErrorC)
+                  ? sie_dVotedA : sie_qA;
       end
   end
 
@@ -1509,7 +1642,9 @@ always_ff @( posedge clk_iB or posedge rst_iB )
       end
     else
       begin
-        sie_qB <= sie_dVotedB;
+        sie_qB <= ((sie_wrA&sie_wrB)|(sie_wrB&sie_wrC)|(sie_wrA&sie_wrC)|
+                  sie_dTmrErrorA|sie_dTmrErrorB|sie_dTmrErrorC)
+                  ? sie_dVotedB : sie_qB;
       end
   end
 
@@ -1521,7 +1656,9 @@ always_ff @( posedge clk_iC or posedge rst_iC )
       end
     else
       begin
-        sie_qC <= sie_dVotedC;
+        sie_qC <= ((sie_wrA&sie_wrB)|(sie_wrB&sie_wrC)|(sie_wrA&sie_wrC)|
+                  sie_dTmrErrorA|sie_dTmrErrorB|sie_dTmrErrorC)
+                  ? sie_dVotedC : sie_qC;
       end
   end
 
@@ -1533,7 +1670,9 @@ always_ff @( posedge clk_iA or posedge rst_iA )
       end
     else
       begin
-        cie_qA <= cie_dVotedA;
+        cie_qA <= ((cie_wrA&cie_wrB)|(cie_wrB&cie_wrC)|(cie_wrA&cie_wrC)|
+                  cie_dTmrErrorA|cie_dTmrErrorB|cie_dTmrErrorC)
+                  ? cie_dVotedA : cie_qA;
       end
   end
 
@@ -1545,7 +1684,9 @@ always_ff @( posedge clk_iB or posedge rst_iB )
       end
     else
       begin
-        cie_qB <= cie_dVotedB;
+        cie_qB <= ((cie_wrA&cie_wrB)|(cie_wrB&cie_wrC)|(cie_wrA&cie_wrC)|
+                  cie_dTmrErrorA|cie_dTmrErrorB|cie_dTmrErrorC)
+                  ? cie_dVotedB : cie_qB;
       end
   end
 
@@ -1557,7 +1698,9 @@ always_ff @( posedge clk_iC or posedge rst_iC )
       end
     else
       begin
-        cie_qC <= cie_dVotedC;
+        cie_qC <= ((cie_wrA&cie_wrB)|(cie_wrB&cie_wrC)|(cie_wrA&cie_wrC)|
+                  cie_dTmrErrorA|cie_dTmrErrorB|cie_dTmrErrorC)
+                  ? cie_dVotedC : cie_qC;
       end
   end
 
@@ -1569,7 +1712,9 @@ always_ff @( posedge clk_iA or posedge rst_iA )
       end
     else
       begin
-        seip_qA <= seip_dVotedA;
+        seip_qA <= ((seip_wrA&seip_wrB)|(seip_wrB&seip_wrC)|(seip_wrA&seip_wrC)|
+                   seip_dTmrErrorA|seip_dTmrErrorB|seip_dTmrErrorC)
+                   ? seip_dVotedA : seip_qA;
       end
   end
 
@@ -1581,7 +1726,9 @@ always_ff @( posedge clk_iB or posedge rst_iB )
       end
     else
       begin
-        seip_qB <= seip_dVotedB;
+        seip_qB <= ((seip_wrA&seip_wrB)|(seip_wrB&seip_wrC)|(seip_wrA&seip_wrC)|
+                   seip_dTmrErrorA|seip_dTmrErrorB|seip_dTmrErrorC)
+                   ? seip_dVotedB : seip_qB;
       end
   end
 
@@ -1593,7 +1740,9 @@ always_ff @( posedge clk_iC or posedge rst_iC )
       end
     else
       begin
-        seip_qC <= seip_dVotedC;
+        seip_qC <= ((seip_wrA&seip_wrB)|(seip_wrB&seip_wrC)|(seip_wrA&seip_wrC)|
+                   seip_dTmrErrorA|seip_dTmrErrorB|seip_dTmrErrorC)
+                   ? seip_dVotedC : seip_qC;
       end
   end
 
@@ -1605,7 +1754,9 @@ always_ff @( posedge clk_iA or posedge rst_iA )
       end
     else
       begin
-        stip_qA <= stip_dVotedA;
+        stip_qA <= ((stip_wrA&stip_wrB)|(stip_wrB&stip_wrC)|(stip_wrA&stip_wrC)|
+                   stip_dTmrErrorA|stip_dTmrErrorB|stip_dTmrErrorC)
+                   ? stip_dVotedA : stip_qA;
       end
   end
 
@@ -1617,7 +1768,9 @@ always_ff @( posedge clk_iB or posedge rst_iB )
       end
     else
       begin
-        stip_qB <= stip_dVotedB;
+        stip_qB <= ((stip_wrA&stip_wrB)|(stip_wrB&stip_wrC)|(stip_wrA&stip_wrC)|
+                   stip_dTmrErrorA|stip_dTmrErrorB|stip_dTmrErrorC)
+                   ? stip_dVotedB : stip_qB;
       end
   end
 
@@ -1629,7 +1782,9 @@ always_ff @( posedge clk_iC or posedge rst_iC )
       end
     else
       begin
-        stip_qC <= stip_dVotedC;
+        stip_qC <= ((stip_wrA&stip_wrB)|(stip_wrB&stip_wrC)|(stip_wrA&stip_wrC)|
+                   stip_dTmrErrorA|stip_dTmrErrorB|stip_dTmrErrorC)
+                   ? stip_dVotedC : stip_qC;
       end
   end
 
@@ -1641,7 +1796,9 @@ always_ff @( posedge clk_iA or posedge rst_iA )
       end
     else
       begin
-        ssip_qA <= ssip_dVotedA;
+        ssip_qA <= ((ssip_wrA&ssip_wrB)|(ssip_wrB&ssip_wrC)|(ssip_wrA&ssip_wrC)|
+                   ssip_dTmrErrorA|ssip_dTmrErrorB|ssip_dTmrErrorC)
+                   ? ssip_dVotedA : ssip_qA;
       end
   end
 
@@ -1653,7 +1810,9 @@ always_ff @( posedge clk_iB or posedge rst_iB )
       end
     else
       begin
-        ssip_qB <= ssip_dVotedB;
+        ssip_qB <= ((ssip_wrA&ssip_wrB)|(ssip_wrB&ssip_wrC)|(ssip_wrA&ssip_wrC)|
+                   ssip_dTmrErrorA|ssip_dTmrErrorB|ssip_dTmrErrorC)
+                   ? ssip_dVotedB : ssip_qB;
       end
   end
 
@@ -1665,7 +1824,9 @@ always_ff @( posedge clk_iC or posedge rst_iC )
       end
     else
       begin
-        ssip_qC <= ssip_dVotedC;
+        ssip_qC <= ((ssip_wrA&ssip_wrB)|(ssip_wrB&ssip_wrC)|(ssip_wrA&ssip_wrC)|
+                   ssip_dTmrErrorA|ssip_dTmrErrorB|ssip_dTmrErrorC)
+                   ? ssip_dVotedC : ssip_qC;
       end
   end
 
@@ -1677,7 +1838,9 @@ always_ff @( posedge clk_iA or posedge rst_iA )
       end
     else
       begin
-        scip_qA <= scip_dVotedA;
+        scip_qA <= ((scip_wrA&scip_wrB)|(scip_wrB&scip_wrC)|(scip_wrA&scip_wrC)|
+                   scip_dTmrErrorA|scip_dTmrErrorB|scip_dTmrErrorC)
+                   ? scip_dVotedA : scip_qA;
       end
   end
 
@@ -1689,7 +1852,9 @@ always_ff @( posedge clk_iB or posedge rst_iB )
       end
     else
       begin
-        scip_qB <= scip_dVotedB;
+        scip_qB <= ((scip_wrA&scip_wrB)|(scip_wrB&scip_wrC)|(scip_wrA&scip_wrC)|
+                   scip_dTmrErrorA|scip_dTmrErrorB|scip_dTmrErrorC)
+                   ? scip_dVotedB : scip_qB;
       end
   end
 
@@ -1701,7 +1866,9 @@ always_ff @( posedge clk_iC or posedge rst_iC )
       end
     else
       begin
-        scip_qC <= scip_dVotedC;
+        scip_qC <= ((scip_wrA&scip_wrB)|(scip_wrB&scip_wrC)|(scip_wrA&scip_wrC)|
+                   scip_dTmrErrorA|scip_dTmrErrorB|scip_dTmrErrorC)
+                   ? scip_dVotedC : scip_qC;
       end
   end
 
@@ -1713,7 +1880,9 @@ always_ff @( posedge clk_iA or posedge rst_iA )
       end
     else
       begin
-        dcsr_qA <= dcsr_dVotedA;
+        dcsr_qA <= ((dcsr_wrA&dcsr_wrB)|(dcsr_wrB&dcsr_wrC)|(dcsr_wrA&dcsr_wrC)|
+                   dcsr_dTmrErrorA|dcsr_dTmrErrorB|dcsr_dTmrErrorC)
+                   ? dcsr_dVotedA : dcsr_qA;
       end
   end
 
@@ -1725,7 +1894,9 @@ always_ff @( posedge clk_iB or posedge rst_iB )
       end
     else
       begin
-        dcsr_qB <= dcsr_dVotedB;
+        dcsr_qB <= ((dcsr_wrA&dcsr_wrB)|(dcsr_wrB&dcsr_wrC)|(dcsr_wrA&dcsr_wrC)|
+                   dcsr_dTmrErrorA|dcsr_dTmrErrorB|dcsr_dTmrErrorC)
+                   ? dcsr_dVotedB : dcsr_qB;
       end
   end
 
@@ -1737,7 +1908,9 @@ always_ff @( posedge clk_iC or posedge rst_iC )
       end
     else
       begin
-        dcsr_qC <= dcsr_dVotedC;
+        dcsr_qC <= ((dcsr_wrA&dcsr_wrB)|(dcsr_wrB&dcsr_wrC)|(dcsr_wrA&dcsr_wrC)|
+                   dcsr_dTmrErrorA|dcsr_dTmrErrorB|dcsr_dTmrErrorC)
+                   ? dcsr_dVotedC : dcsr_qC;
       end
   end
 
@@ -1749,7 +1922,9 @@ always_ff @( posedge clk_iA or posedge rst_iA )
       end
     else
       begin
-        dpc_qA <= dpc_dVotedA;
+        dpc_qA <= ((dpc_wrA&dpc_wrB)|(dpc_wrB&dpc_wrC)|(dpc_wrA&dpc_wrC)|
+                  dpc_dTmrErrorA|dpc_dTmrErrorB|dpc_dTmrErrorC)
+                  ? dpc_dVotedA : dpc_qA;
       end
   end
 
@@ -1761,7 +1936,9 @@ always_ff @( posedge clk_iB or posedge rst_iB )
       end
     else
       begin
-        dpc_qB <= dpc_dVotedB;
+        dpc_qB <= ((dpc_wrA&dpc_wrB)|(dpc_wrB&dpc_wrC)|(dpc_wrA&dpc_wrC)|
+                  dpc_dTmrErrorA|dpc_dTmrErrorB|dpc_dTmrErrorC)
+                  ? dpc_dVotedB : dpc_qB;
       end
   end
 
@@ -1773,7 +1950,9 @@ always_ff @( posedge clk_iC or posedge rst_iC )
       end
     else
       begin
-        dpc_qC <= dpc_dVotedC;
+        dpc_qC <= ((dpc_wrA&dpc_wrB)|(dpc_wrB&dpc_wrC)|(dpc_wrA&dpc_wrC)|
+                  dpc_dTmrErrorA|dpc_dTmrErrorB|dpc_dTmrErrorC)
+                  ? dpc_dVotedC : dpc_qC;
       end
   end
 
@@ -1785,7 +1964,9 @@ always_ff @( posedge clk_iA or posedge rst_iA )
       end
     else
       begin
-        dscratch_qA <= dscratch_dVotedA;
+        dscratch_qA <= ((dscratch_wrA&dscratch_wrB)|(dscratch_wrB&dscratch_wrC)|(dscratch_wrA&dscratch_wrC)|
+                       dscratch_dTmrErrorA|dscratch_dTmrErrorB|dscratch_dTmrErrorC)
+                       ? dscratch_dVotedA : dscratch_qA;
       end
   end
 
@@ -1797,7 +1978,9 @@ always_ff @( posedge clk_iB or posedge rst_iB )
       end
     else
       begin
-        dscratch_qB <= dscratch_dVotedB;
+        dscratch_qB <= ((dscratch_wrA&dscratch_wrB)|(dscratch_wrB&dscratch_wrC)|(dscratch_wrA&dscratch_wrC)|
+                       dscratch_dTmrErrorA|dscratch_dTmrErrorB|dscratch_dTmrErrorC)
+                       ? dscratch_dVotedB : dscratch_qB;
       end
   end
 
@@ -1809,7 +1992,9 @@ always_ff @( posedge clk_iC or posedge rst_iC )
       end
     else
       begin
-        dscratch_qC <= dscratch_dVotedC;
+        dscratch_qC <= ((dscratch_wrA&dscratch_wrB)|(dscratch_wrB&dscratch_wrC)|(dscratch_wrA&dscratch_wrC)|
+                       dscratch_dTmrErrorA|dscratch_dTmrErrorB|dscratch_dTmrErrorC)
+                       ? dscratch_dVotedC : dscratch_qC;
       end
   end
 
@@ -1821,7 +2006,9 @@ always_ff @( posedge clk_iA or posedge rst_iA )
       end
     else
       begin
-        debug_qA <= debug_dVotedA;
+        debug_qA <= ((debug_wrA&debug_wrB)|(debug_wrB&debug_wrC)|(debug_wrA&debug_wrC)|
+                    debug_dTmrErrorA|debug_dTmrErrorB|debug_dTmrErrorC)
+                    ? debug_dVotedA : debug_qA;
       end
   end
 
@@ -1833,7 +2020,9 @@ always_ff @( posedge clk_iB or posedge rst_iB )
       end
     else
       begin
-        debug_qB <= debug_dVotedB;
+        debug_qB <= ((debug_wrA&debug_wrB)|(debug_wrB&debug_wrC)|(debug_wrA&debug_wrC)|
+                    debug_dTmrErrorA|debug_dTmrErrorB|debug_dTmrErrorC)
+                    ? debug_dVotedB : debug_qB;
       end
   end
 
@@ -1845,7 +2034,9 @@ always_ff @( posedge clk_iC or posedge rst_iC )
       end
     else
       begin
-        debug_qC <= debug_dVotedC;
+        debug_qC <= ((debug_wrA&debug_wrB)|(debug_wrB&debug_wrC)|(debug_wrA&debug_wrC)|
+                    debug_dTmrErrorA|debug_dTmrErrorB|debug_dTmrErrorC)
+                    ? debug_dVotedC : debug_qC;
       end
   end
 wire fcsr_t fcsr_dVotedC;
@@ -1853,6 +2044,7 @@ wire fcsr_t fcsr_dVotedB;
 wire fcsr_t fcsr_dVotedA;
 wire fcsr_t fcsr_q;
 fcsr_t fcsr_dA;
+logic fcsr_wrA, fcsr_wrB, fcsr_wrC;
 fcsr_t fcsr_dB;
 fcsr_t fcsr_dC;
 fcsr_t fcsr_qA;
@@ -1872,7 +2064,9 @@ always_ff @( posedge clk_iA or posedge rst_iA )
       end
     else
       begin
-        pc_qA <= pc_dVotedA;
+        pc_qA <= ((pc_wrA&pc_wrB)|(pc_wrB&pc_wrC)|(pc_wrA&pc_wrC)|
+                 pc_dTmrErrorA|pc_dTmrErrorB|pc_dTmrErrorC)
+                 ? pc_dVotedA : pc_qA;
       end
   end
 
@@ -1884,7 +2078,9 @@ always_ff @( posedge clk_iB or posedge rst_iB )
       end
     else
       begin
-        pc_qB <= pc_dVotedB;
+        pc_qB <= ((pc_wrA&pc_wrB)|(pc_wrB&pc_wrC)|(pc_wrA&pc_wrC)|
+                 pc_dTmrErrorA|pc_dTmrErrorB|pc_dTmrErrorC)
+                 ? pc_dVotedB : pc_qB;
       end
   end
 
@@ -1896,7 +2092,9 @@ always_ff @( posedge clk_iC or posedge rst_iC )
       end
     else
       begin
-        pc_qC <= pc_dVotedC;
+        pc_qC <= ((pc_wrA&pc_wrB)|(pc_wrB&pc_wrC)|(pc_wrA&pc_wrC)|
+                 pc_dTmrErrorA|pc_dTmrErrorB|pc_dTmrErrorC)
+                 ? pc_dVotedC : pc_qC;
       end
   end
 
@@ -1908,7 +2106,9 @@ always_ff @( posedge clk_iA or posedge rst_iA )
       end
     else
       begin
-        wfi_qA <= wfi_dVotedA;
+        wfi_qA <= ((wfi_wrA&wfi_wrB)|(wfi_wrB&wfi_wrC)|(wfi_wrA&wfi_wrC)|
+                  wfi_dTmrErrorA|wfi_dTmrErrorB|wfi_dTmrErrorC)
+                  ? wfi_dVotedA : wfi_qA;
       end
   end
 
@@ -1920,7 +2120,9 @@ always_ff @( posedge clk_iB or posedge rst_iB )
       end
     else
       begin
-        wfi_qB <= wfi_dVotedB;
+        wfi_qB <= ((wfi_wrA&wfi_wrB)|(wfi_wrB&wfi_wrC)|(wfi_wrA&wfi_wrC)|
+                  wfi_dTmrErrorA|wfi_dTmrErrorB|wfi_dTmrErrorC)
+                  ? wfi_dVotedB : wfi_qB;
       end
   end
 
@@ -1932,7 +2134,9 @@ always_ff @( posedge clk_iC or posedge rst_iC )
       end
     else
       begin
-        wfi_qC <= wfi_dVotedC;
+        wfi_qC <= ((wfi_wrA&wfi_wrB)|(wfi_wrB&wfi_wrC)|(wfi_wrA&wfi_wrC)|
+                  wfi_dTmrErrorA|wfi_dTmrErrorB|wfi_dTmrErrorC)
+                  ? wfi_dVotedC : wfi_qC;
       end
   end
 
@@ -1944,7 +2148,9 @@ always_ff @( posedge clk_iA or posedge rst_iA )
       end
     else
       begin
-        sb_qA <= sb_dVotedA;
+        sb_qA <= ((sb_wrA&sb_wrB)|(sb_wrB&sb_wrC)|(sb_wrA&sb_wrC)|
+                 sb_dTmrErrorA|sb_dTmrErrorB|sb_dTmrErrorC)
+                 ? sb_dVotedA : sb_qA;
       end
   end
 
@@ -1956,7 +2162,9 @@ always_ff @( posedge clk_iB or posedge rst_iB )
       end
     else
       begin
-        sb_qB <= sb_dVotedB;
+        sb_qB <= ((sb_wrA&sb_wrB)|(sb_wrB&sb_wrC)|(sb_wrA&sb_wrC)|
+                 sb_dTmrErrorA|sb_dTmrErrorB|sb_dTmrErrorC)
+                 ? sb_dVotedB : sb_qB;
       end
   end
 
@@ -1968,7 +2176,9 @@ always_ff @( posedge clk_iC or posedge rst_iC )
       end
     else
       begin
-        sb_qC <= sb_dVotedC;
+        sb_qC <= ((sb_wrA&sb_wrB)|(sb_wrB&sb_wrC)|(sb_wrA&sb_wrC)|
+                 sb_dTmrErrorA|sb_dTmrErrorB|sb_dTmrErrorC)
+                 ? sb_dVotedC : sb_qC;
       end
   end
 
@@ -1980,7 +2190,9 @@ always_ff @( posedge clk_iA or posedge rst_iA )
       end
     else
       begin
-        fcsr_qA <= fcsr_dVotedA;
+        fcsr_qA <= ((fcsr_wrA&fcsr_wrB)|(fcsr_wrB&fcsr_wrC)|(fcsr_wrA&fcsr_wrC)|
+                   fcsr_dTmrErrorA|fcsr_dTmrErrorB|fcsr_dTmrErrorC)
+                   ? fcsr_dVotedA : fcsr_qA;
       end
   end
 
@@ -1992,7 +2204,9 @@ always_ff @( posedge clk_iB or posedge rst_iB )
       end
     else
       begin
-        fcsr_qB <= fcsr_dVotedB;
+        fcsr_qB <= ((fcsr_wrA&fcsr_wrB)|(fcsr_wrB&fcsr_wrC)|(fcsr_wrA&fcsr_wrC)|
+                   fcsr_dTmrErrorA|fcsr_dTmrErrorB|fcsr_dTmrErrorC)
+                   ? fcsr_dVotedB : fcsr_qB;
       end
   end
 
@@ -2004,7 +2218,9 @@ always_ff @( posedge clk_iC or posedge rst_iC )
       end
     else
       begin
-        fcsr_qC <= fcsr_dVotedC;
+        fcsr_qC <= ((fcsr_wrA&fcsr_wrB)|(fcsr_wrB&fcsr_wrC)|(fcsr_wrA&fcsr_wrC)|
+                   fcsr_dTmrErrorA|fcsr_dTmrErrorB|fcsr_dTmrErrorC)
+                   ? fcsr_dVotedC : fcsr_qC;
       end
   end
 logic [63:0] cycle_qA;
@@ -2068,15 +2284,20 @@ always_ff @( posedge clk_iC or posedge rst_iC )
       end
   end
 logic [31:0] instret_dA;
+logic instret_wrA, instret_wrB, instret_wrC;
 logic [31:0] instret_dB;
 logic [31:0] instret_dC;
 
 always_comb
   begin
     instret_dA = instret_qA;
+    instret_wrA = 1'b0;
     if (!stallA)
       begin
-        instret_dA = instret_qA + 1;
+        begin
+          instret_dA = instret_qA + 1;
+          instret_wrA = 1'b1;
+        end
       end
 
   end
@@ -2084,9 +2305,13 @@ always_comb
 always_comb
   begin
     instret_dB = instret_qB;
+    instret_wrB = 1'b0;
     if (!stallB)
       begin
-        instret_dB = instret_qB + 1;
+        begin
+          instret_dB = instret_qB + 1;
+          instret_wrB = 1'b1;
+        end
       end
 
   end
@@ -2094,9 +2319,13 @@ always_comb
 always_comb
   begin
     instret_dC = instret_qC;
+    instret_wrC = 1'b0;
     if (!stallC)
       begin
-        instret_dC = instret_qC + 1;
+        begin
+          instret_dC = instret_qC + 1;
+          instret_wrC = 1'b1;
+        end
       end
 
   end
@@ -2109,7 +2338,9 @@ always_ff @( posedge clk_iA or posedge rst_iA )
       end
     else
       begin
-        instret_qA <= instret_dVotedA;
+        instret_qA <= ((instret_wrA&instret_wrB)|(instret_wrB&instret_wrC)|(instret_wrA&instret_wrC)|
+                      instret_dTmrErrorA|instret_dTmrErrorB|instret_dTmrErrorC)
+                      ? instret_dVotedA : instret_qA;
       end
   end
 
@@ -2121,7 +2352,9 @@ always_ff @( posedge clk_iB or posedge rst_iB )
       end
     else
       begin
-        instret_qB <= instret_dVotedB;
+        instret_qB <= ((instret_wrA&instret_wrB)|(instret_wrB&instret_wrC)|(instret_wrA&instret_wrC)|
+                      instret_dTmrErrorA|instret_dTmrErrorB|instret_dTmrErrorC)
+                      ? instret_dVotedB : instret_qB;
       end
   end
 
@@ -2133,7 +2366,9 @@ always_ff @( posedge clk_iC or posedge rst_iC )
       end
     else
       begin
-        instret_qC <= instret_dVotedC;
+        instret_qC <= ((instret_wrA&instret_wrB)|(instret_wrB&instret_wrC)|(instret_wrA&instret_wrC)|
+                      instret_dTmrErrorA|instret_dTmrErrorB|instret_dTmrErrorC)
+                      ? instret_dVotedC : instret_qC;
       end
   end
 
@@ -2288,6 +2523,28 @@ logic [AddrWidth>32 ? (AddrWidth-32-1) : 0:0] mseg_qA;
 logic [AddrWidth>32 ? (AddrWidth-32-1) : 0:0] mseg_qB;
 logic [AddrWidth>32 ? (AddrWidth-32-1) : 0:0] mseg_qC;
 logic [AddrWidth>32 ? (AddrWidth-32-1) : 0:0] mseg_dA;
+logic mseg_wrA, mseg_wrB, mseg_wrC;
+majorityVoter #(.WIDTH($bits(mseg_dA))) mseg_dVoterA (
+    .inA(mseg_dA),
+    .inB(mseg_dB),
+    .inC(mseg_dC),
+    .out(mseg_dVotedA),
+    .tmrErr(mseg_dTmrErrorA)
+  );
+majorityVoter #(.WIDTH($bits(mseg_dA))) mseg_dVoterB (
+    .inA(mseg_dA),
+    .inB(mseg_dB),
+    .inC(mseg_dC),
+    .out(mseg_dVotedB),
+    .tmrErr(mseg_dTmrErrorB)
+  );
+majorityVoter #(.WIDTH($bits(mseg_dA))) mseg_dVoterC (
+    .inA(mseg_dA),
+    .inB(mseg_dB),
+    .inC(mseg_dC),
+    .out(mseg_dVotedC),
+    .tmrErr(mseg_dTmrErrorC)
+  );
 logic [AddrWidth>32 ? (AddrWidth-32-1) : 0:0] mseg_dB;
 logic [AddrWidth>32 ? (AddrWidth-32-1) : 0:0] mseg_dC;
 
@@ -2299,7 +2556,9 @@ always_ff @( posedge clk_iA or posedge rst_iA )
       end
     else
       begin
-        mseg_qA <= mseg_dA;
+        mseg_qA <= ((mseg_wrA&mseg_wrB)|(mseg_wrB&mseg_wrC)|(mseg_wrA&mseg_wrC)|
+                   mseg_dTmrErrorA|mseg_dTmrErrorB|mseg_dTmrErrorC)
+                   ? mseg_dVotedA : mseg_qA;
       end
   end
 
@@ -2311,7 +2570,9 @@ always_ff @( posedge clk_iB or posedge rst_iB )
       end
     else
       begin
-        mseg_qB <= mseg_dB;
+        mseg_qB <= ((mseg_wrA&mseg_wrB)|(mseg_wrB&mseg_wrC)|(mseg_wrA&mseg_wrC)|
+                   mseg_dTmrErrorA|mseg_dTmrErrorB|mseg_dTmrErrorC)
+                   ? mseg_dVotedB : mseg_qB;
       end
   end
 
@@ -2323,7 +2584,9 @@ always_ff @( posedge clk_iC or posedge rst_iC )
       end
     else
       begin
-        mseg_qC <= mseg_dC;
+        mseg_qC <= ((mseg_wrA&mseg_wrB)|(mseg_wrB&mseg_wrC)|(mseg_wrA&mseg_wrC)|
+                   mseg_dTmrErrorA|mseg_dTmrErrorB|mseg_dTmrErrorC)
+                   ? mseg_dVotedC : mseg_qC;
       end
   end
 logic acc_register_rdA;
@@ -2540,46 +2803,76 @@ logic acc_qvalidC;
 always_comb
   begin
     sb_dA = sb_qA;
+    sb_wrA = 1'b0;
     if (retire_loadA)
-      sb_dA[lsu_rdA] = 1'b0;
+      begin
+        sb_dA[lsu_rdA] = 1'b0;
+        sb_wrA = 1'b1;
+      end
 
     if ((is_loadA|acc_register_rdA)&&!stallA&&!exceptionA)
-      sb_dA[rdA] = 1'b1;
+      begin
+        sb_dA[rdA] = 1'b1;
+        sb_wrA = 1'b1;
+      end
 
     if (retire_accA)
       sb_dA[acc_prsp_iA.id[RegWidth - 1:0]] = 1'b0;
 
-    sb_dA[0] = 1'b0;
+    begin
+      sb_dA[0] = 1'b0;
+      sb_wrA = 1'b1;
+    end
   end
 
 always_comb
   begin
     sb_dB = sb_qB;
+    sb_wrB = 1'b0;
     if (retire_loadB)
-      sb_dB[lsu_rdB] = 1'b0;
+      begin
+        sb_dB[lsu_rdB] = 1'b0;
+        sb_wrB = 1'b1;
+      end
 
     if ((is_loadB|acc_register_rdB)&&!stallB&&!exceptionB)
-      sb_dB[rdB] = 1'b1;
+      begin
+        sb_dB[rdB] = 1'b1;
+        sb_wrB = 1'b1;
+      end
 
     if (retire_accB)
       sb_dB[acc_prsp_iB.id[RegWidth - 1:0]] = 1'b0;
 
-    sb_dB[0] = 1'b0;
+    begin
+      sb_dB[0] = 1'b0;
+      sb_wrB = 1'b1;
+    end
   end
 
 always_comb
   begin
     sb_dC = sb_qC;
+    sb_wrC = 1'b0;
     if (retire_loadC)
-      sb_dC[lsu_rdC] = 1'b0;
+      begin
+        sb_dC[lsu_rdC] = 1'b0;
+        sb_wrC = 1'b1;
+      end
 
     if ((is_loadC|acc_register_rdC)&&!stallC&&!exceptionC)
-      sb_dC[rdC] = 1'b1;
+      begin
+        sb_dC[rdC] = 1'b1;
+        sb_wrC = 1'b1;
+      end
 
     if (retire_accC)
       sb_dC[acc_prsp_iC.id[RegWidth - 1:0]] = 1'b0;
 
-    sb_dC[0] = 1'b0;
+    begin
+      sb_dC[0] = 1'b0;
+      sb_wrC = 1'b1;
+    end
   end
 assign opa_readyA =  (opa_selectA!=Reg) |~sb_qA[rs1A];
 assign opa_readyB =  (opa_selectB!=Reg) |~sb_qB[rs1B];
@@ -2615,6 +2908,7 @@ logic [31:0] npcC;
 always_comb
   begin
     pc_dA = pc_qA;
+    pc_wrA = 1'b0;
     npcA = pc_qA;
     if (!stallA&&!wfi_qA)
       begin
@@ -2627,16 +2921,25 @@ always_comb
           DRet : npcA = dpc_qA;
           default : ;
         endcase
-        pc_dA = npcA;
+        begin
+          pc_dA = npcA;
+          pc_wrA = 1'b1;
+        end
         if (debug_qA&&next_pcA==Exception)
           begin
-            pc_dA = (inst_data_iA==EBREAK) ? DmBaseAddress+dm::HaltAddress : DmBaseAddress+dm::ExceptionAddress;
+            begin
+              pc_dA = (inst_data_iA==EBREAK) ? DmBaseAddress+dm::HaltAddress : DmBaseAddress+dm::ExceptionAddress;
+              pc_wrA = 1'b1;
+            end
           end
         else
           begin
           end
         if (!debug_qA&&(irq_iA.debug||dcsr_qA.step))
-          pc_dA = DmBaseAddress + dm::HaltAddress;
+          begin
+            pc_dA = DmBaseAddress + dm::HaltAddress;
+            pc_wrA = 1'b1;
+          end
 
       end
 
@@ -2645,6 +2948,7 @@ always_comb
 always_comb
   begin
     pc_dB = pc_qB;
+    pc_wrB = 1'b0;
     npcB = pc_qB;
     if (!stallB&&!wfi_qB)
       begin
@@ -2657,16 +2961,25 @@ always_comb
           DRet : npcB = dpc_qB;
           default : ;
         endcase
-        pc_dB = npcB;
+        begin
+          pc_dB = npcB;
+          pc_wrB = 1'b1;
+        end
         if (debug_qB&&next_pcB==Exception)
           begin
-            pc_dB = (inst_data_iB==EBREAK) ? DmBaseAddress+dm::HaltAddress : DmBaseAddress+dm::ExceptionAddress;
+            begin
+              pc_dB = (inst_data_iB==EBREAK) ? DmBaseAddress+dm::HaltAddress : DmBaseAddress+dm::ExceptionAddress;
+              pc_wrB = 1'b1;
+            end
           end
         else
           begin
           end
         if (!debug_qB&&(irq_iB.debug||dcsr_qB.step))
-          pc_dB = DmBaseAddress + dm::HaltAddress;
+          begin
+            pc_dB = DmBaseAddress + dm::HaltAddress;
+            pc_wrB = 1'b1;
+          end
 
       end
 
@@ -2675,6 +2988,7 @@ always_comb
 always_comb
   begin
     pc_dC = pc_qC;
+    pc_wrC = 1'b0;
     npcC = pc_qC;
     if (!stallC&&!wfi_qC)
       begin
@@ -2687,16 +3001,25 @@ always_comb
           DRet : npcC = dpc_qC;
           default : ;
         endcase
-        pc_dC = npcC;
+        begin
+          pc_dC = npcC;
+          pc_wrC = 1'b1;
+        end
         if (debug_qC&&next_pcC==Exception)
           begin
-            pc_dC = (inst_data_iC==EBREAK) ? DmBaseAddress+dm::HaltAddress : DmBaseAddress+dm::ExceptionAddress;
+            begin
+              pc_dC = (inst_data_iC==EBREAK) ? DmBaseAddress+dm::HaltAddress : DmBaseAddress+dm::ExceptionAddress;
+              pc_wrC = 1'b1;
+            end
           end
         else
           begin
           end
         if (!debug_qC&&(irq_iC.debug||dcsr_qC.step))
-          pc_dC = DmBaseAddress + dm::HaltAddress;
+          begin
+            pc_dC = DmBaseAddress + dm::HaltAddress;
+            pc_wrC = 1'b1;
+          end
 
       end
 
@@ -2746,9 +3069,11 @@ always_comb
     is_vload_rrpostA = 1'b0;
     is_fp_load_rrpostA = 1'b0;
     postinc_waddrA = rs1A;
-    debug_dA = (! debug_qA && ( irq_iA.debug||(dcsr_qA.ebreakm&&inst_data_iA==EBREAK)||dcsr_qA.step ) ) ? valid_instrA : debug_qA;
+    debug_wrA = (! debug_qA && ( irq_iA.debug||(dcsr_qA.ebreakm&&inst_data_iA==EBREAK)||dcsr_qA.step ) );
+    debug_dA = debug_wrA ? valid_instrA : debug_qA;
     csr_enA = 1'b0;
-    wfi_dA = (irq_iA.debug||debug_qA||any_interrupt_pendingA) ? 1'b0 : wfi_qA;
+    wfi_wrA = (irq_iA.debug||debug_qA||any_interrupt_pendingA);
+    wfi_dA = wfi_wrA ? 1'b0 : wfi_qA;
     unique casez (inst_data_iA)
       ADD : 
         begin
@@ -3213,7 +3538,10 @@ always_comb
             begin
               next_pcA = DRet;
               uses_rdA = 1'b0;
-              debug_dA = ~valid_instrA;
+              begin
+                debug_dA = ~valid_instrA;
+                debug_wrA = 1'b1;
+              end
             end
         end
       FENCE : 
@@ -3237,7 +3565,10 @@ always_comb
             illegal_instA = 1'b1;
           else
             if (!debug_qA&&valid_instrA)
-              wfi_dA = 1'b1;
+              begin
+                wfi_dA = 1'b1;
+                wfi_wrA = 1'b1;
+              end
 
         end
       AMOADD_W : 
@@ -4401,9 +4732,11 @@ always_comb
     is_vload_rrpostB = 1'b0;
     is_fp_load_rrpostB = 1'b0;
     postinc_waddrB = rs1B;
-    debug_dB = (! debug_qB && ( irq_iB.debug||(dcsr_qB.ebreakm&&inst_data_iB==EBREAK)||dcsr_qB.step ) ) ? valid_instrB : debug_qB;
+    debug_wrB = (! debug_qB && ( irq_iB.debug||(dcsr_qB.ebreakm&&inst_data_iB==EBREAK)||dcsr_qB.step ) );
+    debug_dB = debug_wrB ? valid_instrB : debug_qB;
     csr_enB = 1'b0;
-    wfi_dB = (irq_iB.debug||debug_qB||any_interrupt_pendingB) ? 1'b0 : wfi_qB;
+    wfi_wrB = (irq_iB.debug||debug_qB||any_interrupt_pendingB);
+    wfi_dB = wfi_wrB ? 1'b0 : wfi_qB;
     unique casez (inst_data_iB)
       ADD : 
         begin
@@ -4868,7 +5201,10 @@ always_comb
             begin
               next_pcB = DRet;
               uses_rdB = 1'b0;
-              debug_dB = ~valid_instrB;
+              begin
+                debug_dB = ~valid_instrB;
+                debug_wrB = 1'b1;
+              end
             end
         end
       FENCE : 
@@ -4892,7 +5228,10 @@ always_comb
             illegal_instB = 1'b1;
           else
             if (!debug_qB&&valid_instrB)
-              wfi_dB = 1'b1;
+              begin
+                wfi_dB = 1'b1;
+                wfi_wrB = 1'b1;
+              end
 
         end
       AMOADD_W : 
@@ -6056,9 +6395,11 @@ always_comb
     is_vload_rrpostC = 1'b0;
     is_fp_load_rrpostC = 1'b0;
     postinc_waddrC = rs1C;
-    debug_dC = (! debug_qC && ( irq_iC.debug||(dcsr_qC.ebreakm&&inst_data_iC==EBREAK)||dcsr_qC.step ) ) ? valid_instrC : debug_qC;
+    debug_wrC = (! debug_qC && ( irq_iC.debug||(dcsr_qC.ebreakm&&inst_data_iC==EBREAK)||dcsr_qC.step ) );
+    debug_dC = debug_wrC ? valid_instrC : debug_qC;
     csr_enC = 1'b0;
-    wfi_dC = (irq_iC.debug||debug_qC||any_interrupt_pendingC) ? 1'b0 : wfi_qC;
+    wfi_wrC = (irq_iC.debug||debug_qC||any_interrupt_pendingC);
+    wfi_dC = wfi_wrC ? 1'b0 : wfi_qC;
     unique casez (inst_data_iC)
       ADD : 
         begin
@@ -6523,7 +6864,10 @@ always_comb
             begin
               next_pcC = DRet;
               uses_rdC = 1'b0;
-              debug_dC = ~valid_instrC;
+              begin
+                debug_dC = ~valid_instrC;
+                debug_wrC = 1'b1;
+              end
             end
         end
       FENCE : 
@@ -6547,7 +6891,10 @@ always_comb
             illegal_instC = 1'b1;
           else
             if (!debug_qC&&valid_instrC)
-              wfi_dC = 1'b1;
+              begin
+                wfi_dC = 1'b1;
+                wfi_wrC = 1'b1;
+              end
 
         end
       AMOADD_W : 
@@ -7723,50 +8070,83 @@ always_comb
     csr_rvalueA = '0;
     illegal_csrA = '0;
     priv_lvl_dA = priv_lvl_qA;
+    priv_lvl_wrA = 1'b0;
     fcsr_dA = fcsr_qA;
+    fcsr_wrA = 1'b0;
     fcsr_dA.fflags = fcsr_qA.fflags|fpu_status_iA;
     fcsr_dA.fmode.src = fcsr_qA.fmode.src;
     fcsr_dA.fmode.dst = fcsr_qA.fmode.dst;
     read_fcsrA = 1'b0;
     scratch_dA = scratch_qA;
+    scratch_wrA = 1'b0;
     epc_dA = epc_qA;
+    epc_wrA = 1'b0;
     cause_dA = cause_qA;
+    cause_wrA = 1'b0;
     cause_irq_dA = cause_irq_qA;
+    cause_irq_wrA = 1'b0;
     satp_dA = satp_qA;
+    satp_wrA = 1'b0;
     mseg_dA = mseg_qA;
+    mseg_wrA = 1'b0;
     mpp_dA = mpp_qA;
+    mpp_wrA = 1'b0;
     ie_dA = ie_qA;
+    ie_wrA = 1'b0;
     pie_dA = pie_qA;
+    pie_wrA = 1'b0;
     spp_dA = spp_qA;
+    spp_wrA = 1'b0;
     eie_dA = eie_qA;
+    eie_wrA = 1'b0;
     tie_dA = tie_qA;
+    tie_wrA = 1'b0;
     sie_dA = sie_qA;
+    sie_wrA = 1'b0;
     cie_dA = cie_qA;
+    cie_wrA = 1'b0;
     seip_dA = seip_qA;
+    seip_wrA = 1'b0;
     stip_dA = stip_qA;
+    stip_wrA = 1'b0;
     ssip_dA = ssip_qA;
+    ssip_wrA = 1'b0;
     scip_dA = scip_qA;
+    scip_wrA = 1'b0;
     tvec_dA = tvec_qA;
+    tvec_wrA = 1'b0;
     dcsr_dA = dcsr_qA;
+    dcsr_wrA = 1'b0;
     dpc_dA = dpc_qA;
+    dpc_wrA = 1'b0;
     dscratch_dA = dscratch_qA;
+    dscratch_wrA = 1'b0;
     if (!debug_qA)
       begin
         if (valid_instrA&&inst_data_iA==EBREAK)
           begin
-            dpc_dA = pc_qA;
+            begin
+              dpc_dA = pc_qA;
+              dpc_wrA = 1'b1;
+            end
             dcsr_dA.cause = dm::CauseBreakpoint;
           end
         else
           if (irq_iA.debug)
             begin
-              dpc_dA = npcA;
+              begin
+                dpc_dA = npcA;
+                dpc_wrA = 1'b1;
+              end
               dcsr_dA.cause = dm::CauseRequest;
             end
           else
             if (valid_instrA&&dcsr_qA.step)
               begin
-                dpc_dA = npcA;
+                begin
+                  dpc_dA = npcA;
+                  dpc_wrA = 1'b1;
+                end
                 dcsr_dA.cause = dm::CauseSingleStep;
               end
 
@@ -7802,7 +8182,10 @@ always_comb
                 begin
                   csr_rvalueA = mseg_qA;
                   if (!exceptionA)
-                    mseg_dA = alu_resultA[$bits(mseg_qA) - 1:0];
+                    begin
+                      mseg_dA = alu_resultA[$bits(mseg_qA) - 1:0];
+                      mseg_wrA = 1'b1;
+                    end
 
                 end
               CSR_MSTATUS : 
@@ -7825,10 +8208,22 @@ always_comb
                   if (!exceptionA)
                     begin
                       mstatus_d = status_rv32_t' (alu_resultA) ;
-                      mpp_dA = mstatus_d.mpp;
-                      spp_dA = mstatus_d.spp;
-                      ie_dA[M] = mstatus_d.mie;
-                      pie_dA[M] = mstatus_d.mpie;
+                      begin
+                        mpp_dA = mstatus_d.mpp;
+                        mpp_wrA = 1'b1;
+                      end
+                      begin
+                        spp_dA = mstatus_d.spp;
+                        spp_wrA = 1'b1;
+                      end
+                      begin
+                        ie_dA[M] = mstatus_d.mie;
+                        ie_wrA = 1'b1;
+                      end
+                      begin
+                        pie_dA[M] = mstatus_d.mpie;
+                        pie_wrA = 1'b1;
+                      end
                     end
 
                 end
@@ -7836,7 +8231,10 @@ always_comb
                 begin
                   csr_rvalueA = epc_qA[M];
                   if (!exceptionA)
-                    epc_dA[M] = alu_resultA[31:0];
+                    begin
+                      epc_dA[M] = alu_resultA[31:0];
+                      epc_wrA = 1'b1;
+                    end
 
                 end
               CSR_MIP : 
@@ -7851,10 +8249,22 @@ always_comb
                   csr_rvalueA[SCI] = scip_qA;
                   if (!exceptionA)
                     begin
-                      seip_dA = alu_resultA[SEI];
-                      stip_dA = alu_resultA[STI];
-                      ssip_dA = alu_resultA[SSI];
-                      scip_dA = alu_resultA[SCI];
+                      begin
+                        seip_dA = alu_resultA[SEI];
+                        seip_wrA = 1'b1;
+                      end
+                      begin
+                        stip_dA = alu_resultA[STI];
+                        stip_wrA = 1'b1;
+                      end
+                      begin
+                        ssip_dA = alu_resultA[SSI];
+                        ssip_wrA = 1'b1;
+                      end
+                      begin
+                        scip_dA = alu_resultA[SCI];
+                        scip_wrA = 1'b1;
+                      end
                     end
 
                 end
@@ -7870,14 +8280,38 @@ always_comb
                   csr_rvalueA[SCI] = cie_qA[S];
                   if (!exceptionA)
                     begin
-                      eie_dA[M] = alu_resultA[MEI];
-                      tie_dA[M] = alu_resultA[MTI];
-                      sie_dA[M] = alu_resultA[MSI];
-                      cie_dA[M] = alu_resultA[MCI];
-                      eie_dA[S] = alu_resultA[SEI];
-                      tie_dA[S] = alu_resultA[STI];
-                      sie_dA[S] = alu_resultA[SSI];
-                      cie_dA[S] = alu_resultA[SCI];
+                      begin
+                        eie_dA[M] = alu_resultA[MEI];
+                        eie_wrA = 1'b1;
+                      end
+                      begin
+                        tie_dA[M] = alu_resultA[MTI];
+                        tie_wrA = 1'b1;
+                      end
+                      begin
+                        sie_dA[M] = alu_resultA[MSI];
+                        sie_wrA = 1'b1;
+                      end
+                      begin
+                        cie_dA[M] = alu_resultA[MCI];
+                        cie_wrA = 1'b1;
+                      end
+                      begin
+                        eie_dA[S] = alu_resultA[SEI];
+                        eie_wrA = 1'b1;
+                      end
+                      begin
+                        tie_dA[S] = alu_resultA[STI];
+                        tie_wrA = 1'b1;
+                      end
+                      begin
+                        sie_dA[S] = alu_resultA[SSI];
+                        sie_wrA = 1'b1;
+                      end
+                      begin
+                        cie_dA[S] = alu_resultA[SCI];
+                        cie_wrA = 1'b1;
+                      end
                     end
 
                 end
@@ -7887,8 +8321,14 @@ always_comb
                   csr_rvalueA[31] = cause_irq_qA[M];
                   if (!exceptionA)
                     begin
-                      cause_dA[M] = alu_resultA[4:0];
-                      cause_irq_dA[M] = alu_resultA[31];
+                      begin
+                        cause_dA[M] = alu_resultA[4:0];
+                        cause_wrA = 1'b1;
+                      end
+                      begin
+                        cause_irq_dA[M] = alu_resultA[31];
+                        cause_irq_wrA = 1'b1;
+                      end
                     end
 
                 end
@@ -7897,14 +8337,20 @@ always_comb
                 begin
                   csr_rvalueA = {tvec_qA[M], 2'b0};
                   if (!exceptionA)
-                    tvec_dA[M] = alu_resultA[31:2];
+                    begin
+                      tvec_dA[M] = alu_resultA[31:2];
+                      tvec_wrA = 1'b1;
+                    end
 
                 end
               CSR_MSCRATCH : 
                 begin
                   csr_rvalueA = scratch_qA[M];
                   if (!exceptionA)
-                    scratch_dA[M] = alu_resultA[31:0];
+                    begin
+                      scratch_dA[M] = alu_resultA[31:0];
+                      scratch_wrA = 1'b1;
+                    end
 
                 end
               CSR_MEDELEG : ;
@@ -7916,21 +8362,30 @@ always_comb
                   mstatus.spp = spp_qA;
                   csr_rvalueA = mstatus;
                   if (!exceptionA)
-                    spp_dA = mstatus.spp;
+                    begin
+                      spp_dA = mstatus.spp;
+                      spp_wrA = 1'b1;
+                    end
 
                 end
               CSR_SSCRATCH : 
                 begin
                   csr_rvalueA = scratch_qA[S];
                   if (!exceptionA)
-                    scratch_dA[S] = alu_resultA[31:0];
+                    begin
+                      scratch_dA[S] = alu_resultA[31:0];
+                      scratch_wrA = 1'b1;
+                    end
 
                 end
               CSR_SEPC : 
                 begin
                   csr_rvalueA = epc_qA[S];
                   if (!exceptionA)
-                    epc_dA[S] = alu_resultA[31:0];
+                    begin
+                      epc_dA[S] = alu_resultA[31:0];
+                      epc_wrA = 1'b1;
+                    end
 
                 end
               CSR_SIP, CSR_SIE : ;
@@ -7993,7 +8448,10 @@ always_comb
                       csr_rvalueA = {22'b0, fcsr_qA};
                       read_fcsrA = 1'b1;
                       if (!exceptionA)
-                        fcsr_dA = fcsr_t' (alu_resultA[9:0]) ;
+                        begin
+                          fcsr_dA = fcsr_t' (alu_resultA[9:0]) ;
+                          fcsr_wrA = 1'b1;
+                        end
 
                     end
                   else
@@ -8009,7 +8467,10 @@ always_comb
     if (valid_instrA)
       begin
         if (illegal_instA||illegal_csrA)
-          cause_dA[M] = ILLEGAL_INSTR;
+          begin
+            cause_dA[M] = ILLEGAL_INSTR;
+            cause_wrA = 1'b1;
+          end
 
         if (ecallA)
           begin
@@ -8022,80 +8483,161 @@ always_comb
           end
 
         if (ebreakA)
-          cause_dA[M] = BREAKPOINT;
+          begin
+            cause_dA[M] = BREAKPOINT;
+            cause_wrA = 1'b1;
+          end
 
         if (dtlb_trans_validA&&dtlb_page_faultA)
           begin
             if (is_storeA)
-              cause_dA[M] = STORE_PAGE_FAULT;
+              begin
+                cause_dA[M] = STORE_PAGE_FAULT;
+                cause_wrA = 1'b1;
+              end
 
             if (is_loadA)
-              cause_dA[M] = LOAD_PAGE_FAULT;
+              begin
+                cause_dA[M] = LOAD_PAGE_FAULT;
+                cause_wrA = 1'b1;
+              end
 
           end
 
         if (itlb_trans_validA&&itlb_page_faultA)
-          cause_dA[M] = INSTR_PAGE_FAULT;
+          begin
+            cause_dA[M] = INSTR_PAGE_FAULT;
+            cause_wrA = 1'b1;
+          end
 
         if (inst_addr_misalignedA)
-          cause_dA[M] = INSTR_ADDR_MISALIGNED;
+          begin
+            cause_dA[M] = INSTR_ADDR_MISALIGNED;
+            cause_wrA = 1'b1;
+          end
 
         if (ld_addr_misalignedA)
-          cause_dA[M] = LD_ADDR_MISALIGNED;
+          begin
+            cause_dA[M] = LD_ADDR_MISALIGNED;
+            cause_wrA = 1'b1;
+          end
 
         if (st_addr_misalignedA)
-          cause_dA[M] = ST_ADDR_MISALIGNED;
+          begin
+            cause_dA[M] = ST_ADDR_MISALIGNED;
+            cause_wrA = 1'b1;
+          end
 
         if (interruptA)
           begin
             if (meipA)
-              cause_dA[M] = MEI;
+              begin
+                cause_dA[M] = MEI;
+                cause_wrA = 1'b1;
+              end
             else
               if (mtipA)
-                cause_dA[M] = MTI;
+                begin
+                  cause_dA[M] = MTI;
+                  cause_wrA = 1'b1;
+                end
               else
                 if (msipA)
-                  cause_dA[M] = MSI;
+                  begin
+                    cause_dA[M] = MSI;
+                    cause_wrA = 1'b1;
+                  end
                 else
                   if (mcipA)
-                    cause_dA[M] = MCI;
+                    begin
+                      cause_dA[M] = MCI;
+                      cause_wrA = 1'b1;
+                    end
                   else
                     if (seipA)
-                      cause_dA[M] = SEI;
+                      begin
+                        cause_dA[M] = SEI;
+                        cause_wrA = 1'b1;
+                      end
                     else
                       if (stipA)
-                        cause_dA[M] = STI;
+                        begin
+                          cause_dA[M] = STI;
+                          cause_wrA = 1'b1;
+                        end
                       else
                         if (ssipA)
-                          cause_dA[M] = SSI;
+                          begin
+                            cause_dA[M] = SSI;
+                            cause_wrA = 1'b1;
+                          end
                         else
                           if (scipA)
-                            cause_dA[M] = SCI;
+                            begin
+                              cause_dA[M] = SCI;
+                              cause_wrA = 1'b1;
+                            end
 
           end
 
         if (exceptionA)
           begin
-            epc_dA[M] = pc_qA;
-            cause_irq_dA[M] = interruptA;
-            priv_lvl_dA = PrivLvlM;
-            mpp_dA = priv_lvl_qA;
-            pie_dA[M] = ie_qA[M];
-            ie_dA[M] = 1'b0;
+            begin
+              epc_dA[M] = pc_qA;
+              epc_wrA = 1'b1;
+            end
+            begin
+              cause_irq_dA[M] = interruptA;
+              cause_irq_wrA = 1'b1;
+            end
+            begin
+              priv_lvl_dA = PrivLvlM;
+              priv_lvl_wrA = 1'b1;
+            end
+            begin
+              mpp_dA = priv_lvl_qA;
+              mpp_wrA = 1'b1;
+            end
+            begin
+              pie_dA[M] = ie_qA[M];
+              pie_wrA = 1'b1;
+            end
+            begin
+              ie_dA[M] = 1'b0;
+              ie_wrA = 1'b1;
+            end
           end
 
         if (inst_data_iA==riscv_instr::MRET)
           begin
-            priv_lvl_dA = mpp_qA;
-            ie_dA[M] = pie_qA[M];
-            pie_dA[M] = 1'b1;
-            mpp_dA = snitch_pkg::PrivLvlU;
+            begin
+              priv_lvl_dA = mpp_qA;
+              priv_lvl_wrA = 1'b1;
+            end
+            begin
+              ie_dA[M] = pie_qA[M];
+              ie_wrA = 1'b1;
+            end
+            begin
+              pie_dA[M] = 1'b1;
+              pie_wrA = 1'b1;
+            end
+            begin
+              mpp_dA = snitch_pkg::PrivLvlU;
+              mpp_wrA = 1'b1;
+            end
           end
 
         if (inst_data_iA==riscv_instr::SRET)
           begin
-            priv_lvl_dA = priv_lvl_t' ({1'b0, spp_qA}) ;
-            spp_dA = 1'b0;
+            begin
+              priv_lvl_dA = priv_lvl_t' ({1'b0, spp_qA}) ;
+              priv_lvl_wrA = 1'b1;
+            end
+            begin
+              spp_dA = 1'b0;
+              spp_wrA = 1'b1;
+            end
           end
 
       end
@@ -8119,50 +8661,83 @@ always_comb
     csr_rvalueB = '0;
     illegal_csrB = '0;
     priv_lvl_dB = priv_lvl_qB;
+    priv_lvl_wrB = 1'b0;
     fcsr_dB = fcsr_qB;
+    fcsr_wrB = 1'b0;
     fcsr_dB.fflags = fcsr_qB.fflags|fpu_status_iB;
     fcsr_dB.fmode.src = fcsr_qB.fmode.src;
     fcsr_dB.fmode.dst = fcsr_qB.fmode.dst;
     read_fcsrB = 1'b0;
     scratch_dB = scratch_qB;
+    scratch_wrB = 1'b0;
     epc_dB = epc_qB;
+    epc_wrB = 1'b0;
     cause_dB = cause_qB;
+    cause_wrB = 1'b0;
     cause_irq_dB = cause_irq_qB;
+    cause_irq_wrB = 1'b0;
     satp_dB = satp_qB;
+    satp_wrB = 1'b0;
     mseg_dB = mseg_qB;
+    mseg_wrB = 1'b0;
     mpp_dB = mpp_qB;
+    mpp_wrB = 1'b0;
     ie_dB = ie_qB;
+    ie_wrB = 1'b0;
     pie_dB = pie_qB;
+    pie_wrB = 1'b0;
     spp_dB = spp_qB;
+    spp_wrB = 1'b0;
     eie_dB = eie_qB;
+    eie_wrB = 1'b0;
     tie_dB = tie_qB;
+    tie_wrB = 1'b0;
     sie_dB = sie_qB;
+    sie_wrB = 1'b0;
     cie_dB = cie_qB;
+    cie_wrB = 1'b0;
     seip_dB = seip_qB;
+    seip_wrB = 1'b0;
     stip_dB = stip_qB;
+    stip_wrB = 1'b0;
     ssip_dB = ssip_qB;
+    ssip_wrB = 1'b0;
     scip_dB = scip_qB;
+    scip_wrB = 1'b0;
     tvec_dB = tvec_qB;
+    tvec_wrB = 1'b0;
     dcsr_dB = dcsr_qB;
+    dcsr_wrB = 1'b0;
     dpc_dB = dpc_qB;
+    dpc_wrB = 1'b0;
     dscratch_dB = dscratch_qB;
+    dscratch_wrB = 1'b0;
     if (!debug_qB)
       begin
         if (valid_instrB&&inst_data_iB==EBREAK)
           begin
-            dpc_dB = pc_qB;
+            begin
+              dpc_dB = pc_qB;
+              dpc_wrB = 1'b1;
+            end
             dcsr_dB.cause = dm::CauseBreakpoint;
           end
         else
           if (irq_iB.debug)
             begin
-              dpc_dB = npcB;
+              begin
+                dpc_dB = npcB;
+                dpc_wrB = 1'b1;
+              end
               dcsr_dB.cause = dm::CauseRequest;
             end
           else
             if (valid_instrB&&dcsr_qB.step)
               begin
-                dpc_dB = npcB;
+                begin
+                  dpc_dB = npcB;
+                  dpc_wrB = 1'b1;
+                end
                 dcsr_dB.cause = dm::CauseSingleStep;
               end
 
@@ -8198,7 +8773,10 @@ always_comb
                 begin
                   csr_rvalueB = mseg_qB;
                   if (!exceptionB)
-                    mseg_dB = alu_resultB[$bits(mseg_qB) - 1:0];
+                    begin
+                      mseg_dB = alu_resultB[$bits(mseg_qB) - 1:0];
+                      mseg_wrB = 1'b1;
+                    end
 
                 end
               CSR_MSTATUS : 
@@ -8221,10 +8799,22 @@ always_comb
                   if (!exceptionB)
                     begin
                       mstatus_d = status_rv32_t' (alu_resultB) ;
-                      mpp_dB = mstatus_d.mpp;
-                      spp_dB = mstatus_d.spp;
-                      ie_dB[M] = mstatus_d.mie;
-                      pie_dB[M] = mstatus_d.mpie;
+                      begin
+                        mpp_dB = mstatus_d.mpp;
+                        mpp_wrB = 1'b1;
+                      end
+                      begin
+                        spp_dB = mstatus_d.spp;
+                        spp_wrB = 1'b1;
+                      end
+                      begin
+                        ie_dB[M] = mstatus_d.mie;
+                        ie_wrB = 1'b1;
+                      end
+                      begin
+                        pie_dB[M] = mstatus_d.mpie;
+                        pie_wrB = 1'b1;
+                      end
                     end
 
                 end
@@ -8232,7 +8822,10 @@ always_comb
                 begin
                   csr_rvalueB = epc_qB[M];
                   if (!exceptionB)
-                    epc_dB[M] = alu_resultB[31:0];
+                    begin
+                      epc_dB[M] = alu_resultB[31:0];
+                      epc_wrB = 1'b1;
+                    end
 
                 end
               CSR_MIP : 
@@ -8247,10 +8840,22 @@ always_comb
                   csr_rvalueB[SCI] = scip_qB;
                   if (!exceptionB)
                     begin
-                      seip_dB = alu_resultB[SEI];
-                      stip_dB = alu_resultB[STI];
-                      ssip_dB = alu_resultB[SSI];
-                      scip_dB = alu_resultB[SCI];
+                      begin
+                        seip_dB = alu_resultB[SEI];
+                        seip_wrB = 1'b1;
+                      end
+                      begin
+                        stip_dB = alu_resultB[STI];
+                        stip_wrB = 1'b1;
+                      end
+                      begin
+                        ssip_dB = alu_resultB[SSI];
+                        ssip_wrB = 1'b1;
+                      end
+                      begin
+                        scip_dB = alu_resultB[SCI];
+                        scip_wrB = 1'b1;
+                      end
                     end
 
                 end
@@ -8266,14 +8871,38 @@ always_comb
                   csr_rvalueB[SCI] = cie_qB[S];
                   if (!exceptionB)
                     begin
-                      eie_dB[M] = alu_resultB[MEI];
-                      tie_dB[M] = alu_resultB[MTI];
-                      sie_dB[M] = alu_resultB[MSI];
-                      cie_dB[M] = alu_resultB[MCI];
-                      eie_dB[S] = alu_resultB[SEI];
-                      tie_dB[S] = alu_resultB[STI];
-                      sie_dB[S] = alu_resultB[SSI];
-                      cie_dB[S] = alu_resultB[SCI];
+                      begin
+                        eie_dB[M] = alu_resultB[MEI];
+                        eie_wrB = 1'b1;
+                      end
+                      begin
+                        tie_dB[M] = alu_resultB[MTI];
+                        tie_wrB = 1'b1;
+                      end
+                      begin
+                        sie_dB[M] = alu_resultB[MSI];
+                        sie_wrB = 1'b1;
+                      end
+                      begin
+                        cie_dB[M] = alu_resultB[MCI];
+                        cie_wrB = 1'b1;
+                      end
+                      begin
+                        eie_dB[S] = alu_resultB[SEI];
+                        eie_wrB = 1'b1;
+                      end
+                      begin
+                        tie_dB[S] = alu_resultB[STI];
+                        tie_wrB = 1'b1;
+                      end
+                      begin
+                        sie_dB[S] = alu_resultB[SSI];
+                        sie_wrB = 1'b1;
+                      end
+                      begin
+                        cie_dB[S] = alu_resultB[SCI];
+                        cie_wrB = 1'b1;
+                      end
                     end
 
                 end
@@ -8283,8 +8912,14 @@ always_comb
                   csr_rvalueB[31] = cause_irq_qB[M];
                   if (!exceptionB)
                     begin
-                      cause_dB[M] = alu_resultB[4:0];
-                      cause_irq_dB[M] = alu_resultB[31];
+                      begin
+                        cause_dB[M] = alu_resultB[4:0];
+                        cause_wrB = 1'b1;
+                      end
+                      begin
+                        cause_irq_dB[M] = alu_resultB[31];
+                        cause_irq_wrB = 1'b1;
+                      end
                     end
 
                 end
@@ -8293,14 +8928,20 @@ always_comb
                 begin
                   csr_rvalueB = {tvec_qB[M], 2'b0};
                   if (!exceptionB)
-                    tvec_dB[M] = alu_resultB[31:2];
+                    begin
+                      tvec_dB[M] = alu_resultB[31:2];
+                      tvec_wrB = 1'b1;
+                    end
 
                 end
               CSR_MSCRATCH : 
                 begin
                   csr_rvalueB = scratch_qB[M];
                   if (!exceptionB)
-                    scratch_dB[M] = alu_resultB[31:0];
+                    begin
+                      scratch_dB[M] = alu_resultB[31:0];
+                      scratch_wrB = 1'b1;
+                    end
 
                 end
               CSR_MEDELEG : ;
@@ -8312,21 +8953,30 @@ always_comb
                   mstatus.spp = spp_qB;
                   csr_rvalueB = mstatus;
                   if (!exceptionB)
-                    spp_dB = mstatus.spp;
+                    begin
+                      spp_dB = mstatus.spp;
+                      spp_wrB = 1'b1;
+                    end
 
                 end
               CSR_SSCRATCH : 
                 begin
                   csr_rvalueB = scratch_qB[S];
                   if (!exceptionB)
-                    scratch_dB[S] = alu_resultB[31:0];
+                    begin
+                      scratch_dB[S] = alu_resultB[31:0];
+                      scratch_wrB = 1'b1;
+                    end
 
                 end
               CSR_SEPC : 
                 begin
                   csr_rvalueB = epc_qB[S];
                   if (!exceptionB)
-                    epc_dB[S] = alu_resultB[31:0];
+                    begin
+                      epc_dB[S] = alu_resultB[31:0];
+                      epc_wrB = 1'b1;
+                    end
 
                 end
               CSR_SIP, CSR_SIE : ;
@@ -8389,7 +9039,10 @@ always_comb
                       csr_rvalueB = {22'b0, fcsr_qB};
                       read_fcsrB = 1'b1;
                       if (!exceptionB)
-                        fcsr_dB = fcsr_t' (alu_resultB[9:0]) ;
+                        begin
+                          fcsr_dB = fcsr_t' (alu_resultB[9:0]) ;
+                          fcsr_wrB = 1'b1;
+                        end
 
                     end
                   else
@@ -8405,7 +9058,10 @@ always_comb
     if (valid_instrB)
       begin
         if (illegal_instB||illegal_csrB)
-          cause_dB[M] = ILLEGAL_INSTR;
+          begin
+            cause_dB[M] = ILLEGAL_INSTR;
+            cause_wrB = 1'b1;
+          end
 
         if (ecallB)
           begin
@@ -8418,80 +9074,161 @@ always_comb
           end
 
         if (ebreakB)
-          cause_dB[M] = BREAKPOINT;
+          begin
+            cause_dB[M] = BREAKPOINT;
+            cause_wrB = 1'b1;
+          end
 
         if (dtlb_trans_validB&&dtlb_page_faultB)
           begin
             if (is_storeB)
-              cause_dB[M] = STORE_PAGE_FAULT;
+              begin
+                cause_dB[M] = STORE_PAGE_FAULT;
+                cause_wrB = 1'b1;
+              end
 
             if (is_loadB)
-              cause_dB[M] = LOAD_PAGE_FAULT;
+              begin
+                cause_dB[M] = LOAD_PAGE_FAULT;
+                cause_wrB = 1'b1;
+              end
 
           end
 
         if (itlb_trans_validB&&itlb_page_faultB)
-          cause_dB[M] = INSTR_PAGE_FAULT;
+          begin
+            cause_dB[M] = INSTR_PAGE_FAULT;
+            cause_wrB = 1'b1;
+          end
 
         if (inst_addr_misalignedB)
-          cause_dB[M] = INSTR_ADDR_MISALIGNED;
+          begin
+            cause_dB[M] = INSTR_ADDR_MISALIGNED;
+            cause_wrB = 1'b1;
+          end
 
         if (ld_addr_misalignedB)
-          cause_dB[M] = LD_ADDR_MISALIGNED;
+          begin
+            cause_dB[M] = LD_ADDR_MISALIGNED;
+            cause_wrB = 1'b1;
+          end
 
         if (st_addr_misalignedB)
-          cause_dB[M] = ST_ADDR_MISALIGNED;
+          begin
+            cause_dB[M] = ST_ADDR_MISALIGNED;
+            cause_wrB = 1'b1;
+          end
 
         if (interruptB)
           begin
             if (meipB)
-              cause_dB[M] = MEI;
+              begin
+                cause_dB[M] = MEI;
+                cause_wrB = 1'b1;
+              end
             else
               if (mtipB)
-                cause_dB[M] = MTI;
+                begin
+                  cause_dB[M] = MTI;
+                  cause_wrB = 1'b1;
+                end
               else
                 if (msipB)
-                  cause_dB[M] = MSI;
+                  begin
+                    cause_dB[M] = MSI;
+                    cause_wrB = 1'b1;
+                  end
                 else
                   if (mcipB)
-                    cause_dB[M] = MCI;
+                    begin
+                      cause_dB[M] = MCI;
+                      cause_wrB = 1'b1;
+                    end
                   else
                     if (seipB)
-                      cause_dB[M] = SEI;
+                      begin
+                        cause_dB[M] = SEI;
+                        cause_wrB = 1'b1;
+                      end
                     else
                       if (stipB)
-                        cause_dB[M] = STI;
+                        begin
+                          cause_dB[M] = STI;
+                          cause_wrB = 1'b1;
+                        end
                       else
                         if (ssipB)
-                          cause_dB[M] = SSI;
+                          begin
+                            cause_dB[M] = SSI;
+                            cause_wrB = 1'b1;
+                          end
                         else
                           if (scipB)
-                            cause_dB[M] = SCI;
+                            begin
+                              cause_dB[M] = SCI;
+                              cause_wrB = 1'b1;
+                            end
 
           end
 
         if (exceptionB)
           begin
-            epc_dB[M] = pc_qB;
-            cause_irq_dB[M] = interruptB;
-            priv_lvl_dB = PrivLvlM;
-            mpp_dB = priv_lvl_qB;
-            pie_dB[M] = ie_qB[M];
-            ie_dB[M] = 1'b0;
+            begin
+              epc_dB[M] = pc_qB;
+              epc_wrB = 1'b1;
+            end
+            begin
+              cause_irq_dB[M] = interruptB;
+              cause_irq_wrB = 1'b1;
+            end
+            begin
+              priv_lvl_dB = PrivLvlM;
+              priv_lvl_wrB = 1'b1;
+            end
+            begin
+              mpp_dB = priv_lvl_qB;
+              mpp_wrB = 1'b1;
+            end
+            begin
+              pie_dB[M] = ie_qB[M];
+              pie_wrB = 1'b1;
+            end
+            begin
+              ie_dB[M] = 1'b0;
+              ie_wrB = 1'b1;
+            end
           end
 
         if (inst_data_iB==riscv_instr::MRET)
           begin
-            priv_lvl_dB = mpp_qB;
-            ie_dB[M] = pie_qB[M];
-            pie_dB[M] = 1'b1;
-            mpp_dB = snitch_pkg::PrivLvlU;
+            begin
+              priv_lvl_dB = mpp_qB;
+              priv_lvl_wrB = 1'b1;
+            end
+            begin
+              ie_dB[M] = pie_qB[M];
+              ie_wrB = 1'b1;
+            end
+            begin
+              pie_dB[M] = 1'b1;
+              pie_wrB = 1'b1;
+            end
+            begin
+              mpp_dB = snitch_pkg::PrivLvlU;
+              mpp_wrB = 1'b1;
+            end
           end
 
         if (inst_data_iB==riscv_instr::SRET)
           begin
-            priv_lvl_dB = priv_lvl_t' ({1'b0, spp_qB}) ;
-            spp_dB = 1'b0;
+            begin
+              priv_lvl_dB = priv_lvl_t' ({1'b0, spp_qB}) ;
+              priv_lvl_wrB = 1'b1;
+            end
+            begin
+              spp_dB = 1'b0;
+              spp_wrB = 1'b1;
+            end
           end
 
       end
@@ -8515,50 +9252,83 @@ always_comb
     csr_rvalueC = '0;
     illegal_csrC = '0;
     priv_lvl_dC = priv_lvl_qC;
+    priv_lvl_wrC = 1'b0;
     fcsr_dC = fcsr_qC;
+    fcsr_wrC = 1'b0;
     fcsr_dC.fflags = fcsr_qC.fflags|fpu_status_iC;
     fcsr_dC.fmode.src = fcsr_qC.fmode.src;
     fcsr_dC.fmode.dst = fcsr_qC.fmode.dst;
     read_fcsrC = 1'b0;
     scratch_dC = scratch_qC;
+    scratch_wrC = 1'b0;
     epc_dC = epc_qC;
+    epc_wrC = 1'b0;
     cause_dC = cause_qC;
+    cause_wrC = 1'b0;
     cause_irq_dC = cause_irq_qC;
+    cause_irq_wrC = 1'b0;
     satp_dC = satp_qC;
+    satp_wrC = 1'b0;
     mseg_dC = mseg_qC;
+    mseg_wrC = 1'b0;
     mpp_dC = mpp_qC;
+    mpp_wrC = 1'b0;
     ie_dC = ie_qC;
+    ie_wrC = 1'b0;
     pie_dC = pie_qC;
+    pie_wrC = 1'b0;
     spp_dC = spp_qC;
+    spp_wrC = 1'b0;
     eie_dC = eie_qC;
+    eie_wrC = 1'b0;
     tie_dC = tie_qC;
+    tie_wrC = 1'b0;
     sie_dC = sie_qC;
+    sie_wrC = 1'b0;
     cie_dC = cie_qC;
+    cie_wrC = 1'b0;
     seip_dC = seip_qC;
+    seip_wrC = 1'b0;
     stip_dC = stip_qC;
+    stip_wrC = 1'b0;
     ssip_dC = ssip_qC;
+    ssip_wrC = 1'b0;
     scip_dC = scip_qC;
+    scip_wrC = 1'b0;
     tvec_dC = tvec_qC;
+    tvec_wrC = 1'b0;
     dcsr_dC = dcsr_qC;
+    dcsr_wrC = 1'b0;
     dpc_dC = dpc_qC;
+    dpc_wrC = 1'b0;
     dscratch_dC = dscratch_qC;
+    dscratch_wrC = 1'b0;
     if (!debug_qC)
       begin
         if (valid_instrC&&inst_data_iC==EBREAK)
           begin
-            dpc_dC = pc_qC;
+            begin
+              dpc_dC = pc_qC;
+              dpc_wrC = 1'b1;
+            end
             dcsr_dC.cause = dm::CauseBreakpoint;
           end
         else
           if (irq_iC.debug)
             begin
-              dpc_dC = npcC;
+              begin
+                dpc_dC = npcC;
+                dpc_wrC = 1'b1;
+              end
               dcsr_dC.cause = dm::CauseRequest;
             end
           else
             if (valid_instrC&&dcsr_qC.step)
               begin
-                dpc_dC = npcC;
+                begin
+                  dpc_dC = npcC;
+                  dpc_wrC = 1'b1;
+                end
                 dcsr_dC.cause = dm::CauseSingleStep;
               end
 
@@ -8594,7 +9364,10 @@ always_comb
                 begin
                   csr_rvalueC = mseg_qC;
                   if (!exceptionC)
-                    mseg_dC = alu_resultC[$bits(mseg_qC) - 1:0];
+                    begin
+                      mseg_dC = alu_resultC[$bits(mseg_qC) - 1:0];
+                      mseg_wrC = 1'b1;
+                    end
 
                 end
               CSR_MSTATUS : 
@@ -8617,10 +9390,22 @@ always_comb
                   if (!exceptionC)
                     begin
                       mstatus_d = status_rv32_t' (alu_resultC) ;
-                      mpp_dC = mstatus_d.mpp;
-                      spp_dC = mstatus_d.spp;
-                      ie_dC[M] = mstatus_d.mie;
-                      pie_dC[M] = mstatus_d.mpie;
+                      begin
+                        mpp_dC = mstatus_d.mpp;
+                        mpp_wrC = 1'b1;
+                      end
+                      begin
+                        spp_dC = mstatus_d.spp;
+                        spp_wrC = 1'b1;
+                      end
+                      begin
+                        ie_dC[M] = mstatus_d.mie;
+                        ie_wrC = 1'b1;
+                      end
+                      begin
+                        pie_dC[M] = mstatus_d.mpie;
+                        pie_wrC = 1'b1;
+                      end
                     end
 
                 end
@@ -8628,7 +9413,10 @@ always_comb
                 begin
                   csr_rvalueC = epc_qC[M];
                   if (!exceptionC)
-                    epc_dC[M] = alu_resultC[31:0];
+                    begin
+                      epc_dC[M] = alu_resultC[31:0];
+                      epc_wrC = 1'b1;
+                    end
 
                 end
               CSR_MIP : 
@@ -8643,10 +9431,22 @@ always_comb
                   csr_rvalueC[SCI] = scip_qC;
                   if (!exceptionC)
                     begin
-                      seip_dC = alu_resultC[SEI];
-                      stip_dC = alu_resultC[STI];
-                      ssip_dC = alu_resultC[SSI];
-                      scip_dC = alu_resultC[SCI];
+                      begin
+                        seip_dC = alu_resultC[SEI];
+                        seip_wrC = 1'b1;
+                      end
+                      begin
+                        stip_dC = alu_resultC[STI];
+                        stip_wrC = 1'b1;
+                      end
+                      begin
+                        ssip_dC = alu_resultC[SSI];
+                        ssip_wrC = 1'b1;
+                      end
+                      begin
+                        scip_dC = alu_resultC[SCI];
+                        scip_wrC = 1'b1;
+                      end
                     end
 
                 end
@@ -8662,14 +9462,38 @@ always_comb
                   csr_rvalueC[SCI] = cie_qC[S];
                   if (!exceptionC)
                     begin
-                      eie_dC[M] = alu_resultC[MEI];
-                      tie_dC[M] = alu_resultC[MTI];
-                      sie_dC[M] = alu_resultC[MSI];
-                      cie_dC[M] = alu_resultC[MCI];
-                      eie_dC[S] = alu_resultC[SEI];
-                      tie_dC[S] = alu_resultC[STI];
-                      sie_dC[S] = alu_resultC[SSI];
-                      cie_dC[S] = alu_resultC[SCI];
+                      begin
+                        eie_dC[M] = alu_resultC[MEI];
+                        eie_wrC = 1'b1;
+                      end
+                      begin
+                        tie_dC[M] = alu_resultC[MTI];
+                        tie_wrC = 1'b1;
+                      end
+                      begin
+                        sie_dC[M] = alu_resultC[MSI];
+                        sie_wrC = 1'b1;
+                      end
+                      begin
+                        cie_dC[M] = alu_resultC[MCI];
+                        cie_wrC = 1'b1;
+                      end
+                      begin
+                        eie_dC[S] = alu_resultC[SEI];
+                        eie_wrC = 1'b1;
+                      end
+                      begin
+                        tie_dC[S] = alu_resultC[STI];
+                        tie_wrC = 1'b1;
+                      end
+                      begin
+                        sie_dC[S] = alu_resultC[SSI];
+                        sie_wrC = 1'b1;
+                      end
+                      begin
+                        cie_dC[S] = alu_resultC[SCI];
+                        cie_wrC = 1'b1;
+                      end
                     end
 
                 end
@@ -8679,8 +9503,14 @@ always_comb
                   csr_rvalueC[31] = cause_irq_qC[M];
                   if (!exceptionC)
                     begin
-                      cause_dC[M] = alu_resultC[4:0];
-                      cause_irq_dC[M] = alu_resultC[31];
+                      begin
+                        cause_dC[M] = alu_resultC[4:0];
+                        cause_wrC = 1'b1;
+                      end
+                      begin
+                        cause_irq_dC[M] = alu_resultC[31];
+                        cause_irq_wrC = 1'b1;
+                      end
                     end
 
                 end
@@ -8689,14 +9519,20 @@ always_comb
                 begin
                   csr_rvalueC = {tvec_qC[M], 2'b0};
                   if (!exceptionC)
-                    tvec_dC[M] = alu_resultC[31:2];
+                    begin
+                      tvec_dC[M] = alu_resultC[31:2];
+                      tvec_wrC = 1'b1;
+                    end
 
                 end
               CSR_MSCRATCH : 
                 begin
                   csr_rvalueC = scratch_qC[M];
                   if (!exceptionC)
-                    scratch_dC[M] = alu_resultC[31:0];
+                    begin
+                      scratch_dC[M] = alu_resultC[31:0];
+                      scratch_wrC = 1'b1;
+                    end
 
                 end
               CSR_MEDELEG : ;
@@ -8708,21 +9544,30 @@ always_comb
                   mstatus.spp = spp_qC;
                   csr_rvalueC = mstatus;
                   if (!exceptionC)
-                    spp_dC = mstatus.spp;
+                    begin
+                      spp_dC = mstatus.spp;
+                      spp_wrC = 1'b1;
+                    end
 
                 end
               CSR_SSCRATCH : 
                 begin
                   csr_rvalueC = scratch_qC[S];
                   if (!exceptionC)
-                    scratch_dC[S] = alu_resultC[31:0];
+                    begin
+                      scratch_dC[S] = alu_resultC[31:0];
+                      scratch_wrC = 1'b1;
+                    end
 
                 end
               CSR_SEPC : 
                 begin
                   csr_rvalueC = epc_qC[S];
                   if (!exceptionC)
-                    epc_dC[S] = alu_resultC[31:0];
+                    begin
+                      epc_dC[S] = alu_resultC[31:0];
+                      epc_wrC = 1'b1;
+                    end
 
                 end
               CSR_SIP, CSR_SIE : ;
@@ -8785,7 +9630,10 @@ always_comb
                       csr_rvalueC = {22'b0, fcsr_qC};
                       read_fcsrC = 1'b1;
                       if (!exceptionC)
-                        fcsr_dC = fcsr_t' (alu_resultC[9:0]) ;
+                        begin
+                          fcsr_dC = fcsr_t' (alu_resultC[9:0]) ;
+                          fcsr_wrC = 1'b1;
+                        end
 
                     end
                   else
@@ -8801,7 +9649,10 @@ always_comb
     if (valid_instrC)
       begin
         if (illegal_instC||illegal_csrC)
-          cause_dC[M] = ILLEGAL_INSTR;
+          begin
+            cause_dC[M] = ILLEGAL_INSTR;
+            cause_wrC = 1'b1;
+          end
 
         if (ecallC)
           begin
@@ -8814,80 +9665,161 @@ always_comb
           end
 
         if (ebreakC)
-          cause_dC[M] = BREAKPOINT;
+          begin
+            cause_dC[M] = BREAKPOINT;
+            cause_wrC = 1'b1;
+          end
 
         if (dtlb_trans_validC&&dtlb_page_faultC)
           begin
             if (is_storeC)
-              cause_dC[M] = STORE_PAGE_FAULT;
+              begin
+                cause_dC[M] = STORE_PAGE_FAULT;
+                cause_wrC = 1'b1;
+              end
 
             if (is_loadC)
-              cause_dC[M] = LOAD_PAGE_FAULT;
+              begin
+                cause_dC[M] = LOAD_PAGE_FAULT;
+                cause_wrC = 1'b1;
+              end
 
           end
 
         if (itlb_trans_validC&&itlb_page_faultC)
-          cause_dC[M] = INSTR_PAGE_FAULT;
+          begin
+            cause_dC[M] = INSTR_PAGE_FAULT;
+            cause_wrC = 1'b1;
+          end
 
         if (inst_addr_misalignedC)
-          cause_dC[M] = INSTR_ADDR_MISALIGNED;
+          begin
+            cause_dC[M] = INSTR_ADDR_MISALIGNED;
+            cause_wrC = 1'b1;
+          end
 
         if (ld_addr_misalignedC)
-          cause_dC[M] = LD_ADDR_MISALIGNED;
+          begin
+            cause_dC[M] = LD_ADDR_MISALIGNED;
+            cause_wrC = 1'b1;
+          end
 
         if (st_addr_misalignedC)
-          cause_dC[M] = ST_ADDR_MISALIGNED;
+          begin
+            cause_dC[M] = ST_ADDR_MISALIGNED;
+            cause_wrC = 1'b1;
+          end
 
         if (interruptC)
           begin
             if (meipC)
-              cause_dC[M] = MEI;
+              begin
+                cause_dC[M] = MEI;
+                cause_wrC = 1'b1;
+              end
             else
               if (mtipC)
-                cause_dC[M] = MTI;
+                begin
+                  cause_dC[M] = MTI;
+                  cause_wrC = 1'b1;
+                end
               else
                 if (msipC)
-                  cause_dC[M] = MSI;
+                  begin
+                    cause_dC[M] = MSI;
+                    cause_wrC = 1'b1;
+                  end
                 else
                   if (mcipC)
-                    cause_dC[M] = MCI;
+                    begin
+                      cause_dC[M] = MCI;
+                      cause_wrC = 1'b1;
+                    end
                   else
                     if (seipC)
-                      cause_dC[M] = SEI;
+                      begin
+                        cause_dC[M] = SEI;
+                        cause_wrC = 1'b1;
+                      end
                     else
                       if (stipC)
-                        cause_dC[M] = STI;
+                        begin
+                          cause_dC[M] = STI;
+                          cause_wrC = 1'b1;
+                        end
                       else
                         if (ssipC)
-                          cause_dC[M] = SSI;
+                          begin
+                            cause_dC[M] = SSI;
+                            cause_wrC = 1'b1;
+                          end
                         else
                           if (scipC)
-                            cause_dC[M] = SCI;
+                            begin
+                              cause_dC[M] = SCI;
+                              cause_wrC = 1'b1;
+                            end
 
           end
 
         if (exceptionC)
           begin
-            epc_dC[M] = pc_qC;
-            cause_irq_dC[M] = interruptC;
-            priv_lvl_dC = PrivLvlM;
-            mpp_dC = priv_lvl_qC;
-            pie_dC[M] = ie_qC[M];
-            ie_dC[M] = 1'b0;
+            begin
+              epc_dC[M] = pc_qC;
+              epc_wrC = 1'b1;
+            end
+            begin
+              cause_irq_dC[M] = interruptC;
+              cause_irq_wrC = 1'b1;
+            end
+            begin
+              priv_lvl_dC = PrivLvlM;
+              priv_lvl_wrC = 1'b1;
+            end
+            begin
+              mpp_dC = priv_lvl_qC;
+              mpp_wrC = 1'b1;
+            end
+            begin
+              pie_dC[M] = ie_qC[M];
+              pie_wrC = 1'b1;
+            end
+            begin
+              ie_dC[M] = 1'b0;
+              ie_wrC = 1'b1;
+            end
           end
 
         if (inst_data_iC==riscv_instr::MRET)
           begin
-            priv_lvl_dC = mpp_qC;
-            ie_dC[M] = pie_qC[M];
-            pie_dC[M] = 1'b1;
-            mpp_dC = snitch_pkg::PrivLvlU;
+            begin
+              priv_lvl_dC = mpp_qC;
+              priv_lvl_wrC = 1'b1;
+            end
+            begin
+              ie_dC[M] = pie_qC[M];
+              ie_wrC = 1'b1;
+            end
+            begin
+              pie_dC[M] = 1'b1;
+              pie_wrC = 1'b1;
+            end
+            begin
+              mpp_dC = snitch_pkg::PrivLvlU;
+              mpp_wrC = 1'b1;
+            end
           end
 
         if (inst_data_iC==riscv_instr::SRET)
           begin
-            priv_lvl_dC = priv_lvl_t' ({1'b0, spp_qC}) ;
-            spp_dC = 1'b0;
+            begin
+              priv_lvl_dC = priv_lvl_t' ({1'b0, spp_qC}) ;
+              priv_lvl_wrC = 1'b1;
+            end
+            begin
+              spp_dC = 1'b0;
+              spp_wrC = 1'b1;
+            end
           end
 
       end
@@ -9460,6 +10392,28 @@ logic [2:0] acc_mem_cnt_qA;
 logic [2:0] acc_mem_cnt_qB;
 logic [2:0] acc_mem_cnt_qC;
 logic [2:0] acc_mem_cnt_dA;
+logic acc_mem_cnt_wrA, acc_mem_cnt_wrB, acc_mem_cnt_wrC;
+majorityVoter #(.WIDTH($bits(acc_mem_cnt_dA))) acc_mem_cnt_dVoterA (
+    .inA(acc_mem_cnt_dA),
+    .inB(acc_mem_cnt_dB),
+    .inC(acc_mem_cnt_dC),
+    .out(acc_mem_cnt_dVotedA),
+    .tmrErr(acc_mem_cnt_dTmrErrorA)
+  );
+majorityVoter #(.WIDTH($bits(acc_mem_cnt_dA))) acc_mem_cnt_dVoterB (
+    .inA(acc_mem_cnt_dA),
+    .inB(acc_mem_cnt_dB),
+    .inC(acc_mem_cnt_dC),
+    .out(acc_mem_cnt_dVotedB),
+    .tmrErr(acc_mem_cnt_dTmrErrorB)
+  );
+majorityVoter #(.WIDTH($bits(acc_mem_cnt_dA))) acc_mem_cnt_dVoterC (
+    .inA(acc_mem_cnt_dA),
+    .inB(acc_mem_cnt_dB),
+    .inC(acc_mem_cnt_dC),
+    .out(acc_mem_cnt_dVotedC),
+    .tmrErr(acc_mem_cnt_dTmrErrorC)
+  );
 logic [2:0] acc_mem_cnt_dB;
 logic [2:0] acc_mem_cnt_dC;
 
@@ -9471,7 +10425,9 @@ always_ff @( posedge clk_iA or posedge rst_iA )
       end
     else
       begin
-        acc_mem_cnt_qA <= acc_mem_cnt_dA;
+        acc_mem_cnt_qA <= ((acc_mem_cnt_wrA&acc_mem_cnt_wrB)|(acc_mem_cnt_wrB&acc_mem_cnt_wrC)|(acc_mem_cnt_wrA&acc_mem_cnt_wrC)|
+                          acc_mem_cnt_dTmrErrorA|acc_mem_cnt_dTmrErrorB|acc_mem_cnt_dTmrErrorC)
+                          ? acc_mem_cnt_dVotedA : acc_mem_cnt_qA;
       end
   end
 
@@ -9483,7 +10439,9 @@ always_ff @( posedge clk_iB or posedge rst_iB )
       end
     else
       begin
-        acc_mem_cnt_qB <= acc_mem_cnt_dB;
+        acc_mem_cnt_qB <= ((acc_mem_cnt_wrA&acc_mem_cnt_wrB)|(acc_mem_cnt_wrB&acc_mem_cnt_wrC)|(acc_mem_cnt_wrA&acc_mem_cnt_wrC)|
+                          acc_mem_cnt_dTmrErrorA|acc_mem_cnt_dTmrErrorB|acc_mem_cnt_dTmrErrorC)
+                          ? acc_mem_cnt_dVotedB : acc_mem_cnt_qB;
       end
   end
 
@@ -9495,13 +10453,37 @@ always_ff @( posedge clk_iC or posedge rst_iC )
       end
     else
       begin
-        acc_mem_cnt_qC <= acc_mem_cnt_dC;
+        acc_mem_cnt_qC <= ((acc_mem_cnt_wrA&acc_mem_cnt_wrB)|(acc_mem_cnt_wrB&acc_mem_cnt_wrC)|(acc_mem_cnt_wrA&acc_mem_cnt_wrC)|
+                          acc_mem_cnt_dTmrErrorA|acc_mem_cnt_dTmrErrorB|acc_mem_cnt_dTmrErrorC)
+                          ? acc_mem_cnt_dVotedC : acc_mem_cnt_qC;
       end
   end
 logic [2:0] acc_mem_str_cnt_qA;
 logic [2:0] acc_mem_str_cnt_qB;
 logic [2:0] acc_mem_str_cnt_qC;
 logic [2:0] acc_mem_str_cnt_dA;
+logic acc_mem_str_cnt_wrA, acc_mem_str_cnt_wrB, acc_mem_str_cnt_wrC;
+majorityVoter #(.WIDTH($bits(acc_mem_str_cnt_dA))) acc_mem_str_cnt_dVoterA (
+    .inA(acc_mem_str_cnt_dA),
+    .inB(acc_mem_str_cnt_dB),
+    .inC(acc_mem_str_cnt_dC),
+    .out(acc_mem_str_cnt_dVotedA),
+    .tmrErr(acc_mem_str_cnt_dTmrErrorA)
+  );
+majorityVoter #(.WIDTH($bits(acc_mem_str_cnt_dA))) acc_mem_str_cnt_dVoterB (
+    .inA(acc_mem_str_cnt_dA),
+    .inB(acc_mem_str_cnt_dB),
+    .inC(acc_mem_str_cnt_dC),
+    .out(acc_mem_str_cnt_dVotedB),
+    .tmrErr(acc_mem_str_cnt_dTmrErrorB)
+  );
+majorityVoter #(.WIDTH($bits(acc_mem_str_cnt_dA))) acc_mem_str_cnt_dVoterC (
+    .inA(acc_mem_str_cnt_dA),
+    .inB(acc_mem_str_cnt_dB),
+    .inC(acc_mem_str_cnt_dC),
+    .out(acc_mem_str_cnt_dVotedC),
+    .tmrErr(acc_mem_str_cnt_dTmrErrorC)
+  );
 logic [2:0] acc_mem_str_cnt_dB;
 logic [2:0] acc_mem_str_cnt_dC;
 
@@ -9513,7 +10495,9 @@ always_ff @( posedge clk_iA or posedge rst_iA )
       end
     else
       begin
-        acc_mem_str_cnt_qA <= acc_mem_str_cnt_dA;
+        acc_mem_str_cnt_qA <= ((acc_mem_str_cnt_wrA&acc_mem_str_cnt_wrB)|(acc_mem_str_cnt_wrB&acc_mem_str_cnt_wrC)|(acc_mem_str_cnt_wrA&acc_mem_str_cnt_wrC)|
+                              acc_mem_str_cnt_dTmrErrorA|acc_mem_str_cnt_dTmrErrorB|acc_mem_str_cnt_dTmrErrorC)
+                              ? acc_mem_str_cnt_dVotedA : acc_mem_str_cnt_qA;
       end
   end
 
@@ -9525,7 +10509,9 @@ always_ff @( posedge clk_iB or posedge rst_iB )
       end
     else
       begin
-        acc_mem_str_cnt_qB <= acc_mem_str_cnt_dB;
+        acc_mem_str_cnt_qB <= ((acc_mem_str_cnt_wrA&acc_mem_str_cnt_wrB)|(acc_mem_str_cnt_wrB&acc_mem_str_cnt_wrC)|(acc_mem_str_cnt_wrA&acc_mem_str_cnt_wrC)|
+                              acc_mem_str_cnt_dTmrErrorA|acc_mem_str_cnt_dTmrErrorB|acc_mem_str_cnt_dTmrErrorC)
+                              ? acc_mem_str_cnt_dVotedB : acc_mem_str_cnt_qB;
       end
   end
 
@@ -9537,7 +10523,9 @@ always_ff @( posedge clk_iC or posedge rst_iC )
       end
     else
       begin
-        acc_mem_str_cnt_qC <= acc_mem_str_cnt_dC;
+        acc_mem_str_cnt_qC <= ((acc_mem_str_cnt_wrA&acc_mem_str_cnt_wrB)|(acc_mem_str_cnt_wrB&acc_mem_str_cnt_wrC)|(acc_mem_str_cnt_wrA&acc_mem_str_cnt_wrC)|
+                              acc_mem_str_cnt_dTmrErrorA|acc_mem_str_cnt_dTmrErrorB|acc_mem_str_cnt_dTmrErrorC)
+                              ? acc_mem_str_cnt_dVotedC : acc_mem_str_cnt_qC;
       end
   end
 assign acc_mem_stallA =  (is_storeA&&acc_mem_cnt_qA!='0) || (is_loadA&&acc_mem_str_cnt_qA!=0) ||acc_mem_cnt_qA=='1;
@@ -9547,72 +10535,132 @@ assign acc_mem_stallC =  (is_storeC&&acc_mem_cnt_qC!='0) || (is_loadC&&acc_mem_s
 always_comb
   begin
     acc_mem_cnt_dA = acc_mem_cnt_qA;
+    acc_mem_cnt_wrA = 1'b0;
     acc_mem_str_cnt_dA = acc_mem_str_cnt_qA;
+    acc_mem_str_cnt_wrA = 1'b0;
     if (acc_qrsp_iA.loadstore&&acc_qready_iA&&acc_qvalidA)
-      acc_mem_cnt_dA += 1;
+      begin
+        acc_mem_cnt_dA += 1;
+        acc_mem_cnt_wrA = 1'b1;
+      end
 
     if (acc_mem_finished_iA[0])
-      acc_mem_cnt_dA -= 1;
+      begin
+        acc_mem_cnt_dA -= 1;
+        acc_mem_cnt_wrA = 1'b1;
+      end
 
     if (acc_mem_finished_iA[1])
-      acc_mem_cnt_dA -= 1;
+      begin
+        acc_mem_cnt_dA -= 1;
+        acc_mem_cnt_wrA = 1'b1;
+      end
 
     if (acc_qrsp_iA.loadstore&&acc_qready_iA&&acc_qvalidA&&(acc_mem_storeA||is_fp_storeA))
-      acc_mem_str_cnt_dA += 1;
+      begin
+        acc_mem_str_cnt_dA += 1;
+        acc_mem_str_cnt_wrA = 1'b1;
+      end
 
     if (acc_mem_finished_iA[0]&&acc_mem_str_finished_iA[0])
-      acc_mem_str_cnt_dA -= 1;
+      begin
+        acc_mem_str_cnt_dA -= 1;
+        acc_mem_str_cnt_wrA = 1'b1;
+      end
 
     if (acc_mem_finished_iA[1]&&acc_mem_str_finished_iA[1])
-      acc_mem_str_cnt_dA -= 1;
+      begin
+        acc_mem_str_cnt_dA -= 1;
+        acc_mem_str_cnt_wrA = 1'b1;
+      end
 
   end
 
 always_comb
   begin
     acc_mem_cnt_dB = acc_mem_cnt_qB;
+    acc_mem_cnt_wrB = 1'b0;
     acc_mem_str_cnt_dB = acc_mem_str_cnt_qB;
+    acc_mem_str_cnt_wrB = 1'b0;
     if (acc_qrsp_iB.loadstore&&acc_qready_iB&&acc_qvalidB)
-      acc_mem_cnt_dB += 1;
+      begin
+        acc_mem_cnt_dB += 1;
+        acc_mem_cnt_wrB = 1'b1;
+      end
 
     if (acc_mem_finished_iB[0])
-      acc_mem_cnt_dB -= 1;
+      begin
+        acc_mem_cnt_dB -= 1;
+        acc_mem_cnt_wrB = 1'b1;
+      end
 
     if (acc_mem_finished_iB[1])
-      acc_mem_cnt_dB -= 1;
+      begin
+        acc_mem_cnt_dB -= 1;
+        acc_mem_cnt_wrB = 1'b1;
+      end
 
     if (acc_qrsp_iB.loadstore&&acc_qready_iB&&acc_qvalidB&&(acc_mem_storeB||is_fp_storeB))
-      acc_mem_str_cnt_dB += 1;
+      begin
+        acc_mem_str_cnt_dB += 1;
+        acc_mem_str_cnt_wrB = 1'b1;
+      end
 
     if (acc_mem_finished_iB[0]&&acc_mem_str_finished_iB[0])
-      acc_mem_str_cnt_dB -= 1;
+      begin
+        acc_mem_str_cnt_dB -= 1;
+        acc_mem_str_cnt_wrB = 1'b1;
+      end
 
     if (acc_mem_finished_iB[1]&&acc_mem_str_finished_iB[1])
-      acc_mem_str_cnt_dB -= 1;
+      begin
+        acc_mem_str_cnt_dB -= 1;
+        acc_mem_str_cnt_wrB = 1'b1;
+      end
 
   end
 
 always_comb
   begin
     acc_mem_cnt_dC = acc_mem_cnt_qC;
+    acc_mem_cnt_wrC = 1'b0;
     acc_mem_str_cnt_dC = acc_mem_str_cnt_qC;
+    acc_mem_str_cnt_wrC = 1'b0;
     if (acc_qrsp_iC.loadstore&&acc_qready_iC&&acc_qvalidC)
-      acc_mem_cnt_dC += 1;
+      begin
+        acc_mem_cnt_dC += 1;
+        acc_mem_cnt_wrC = 1'b1;
+      end
 
     if (acc_mem_finished_iC[0])
-      acc_mem_cnt_dC -= 1;
+      begin
+        acc_mem_cnt_dC -= 1;
+        acc_mem_cnt_wrC = 1'b1;
+      end
 
     if (acc_mem_finished_iC[1])
-      acc_mem_cnt_dC -= 1;
+      begin
+        acc_mem_cnt_dC -= 1;
+        acc_mem_cnt_wrC = 1'b1;
+      end
 
     if (acc_qrsp_iC.loadstore&&acc_qready_iC&&acc_qvalidC&&(acc_mem_storeC||is_fp_storeC))
-      acc_mem_str_cnt_dC += 1;
+      begin
+        acc_mem_str_cnt_dC += 1;
+        acc_mem_str_cnt_wrC = 1'b1;
+      end
 
     if (acc_mem_finished_iC[0]&&acc_mem_str_finished_iC[0])
-      acc_mem_str_cnt_dC -= 1;
+      begin
+        acc_mem_str_cnt_dC -= 1;
+        acc_mem_str_cnt_wrC = 1'b1;
+      end
 
     if (acc_mem_finished_iC[1]&&acc_mem_str_finished_iC[1])
-      acc_mem_str_cnt_dC -= 1;
+      begin
+        acc_mem_str_cnt_dC -= 1;
+        acc_mem_str_cnt_wrC = 1'b1;
+      end
 
   end
 
