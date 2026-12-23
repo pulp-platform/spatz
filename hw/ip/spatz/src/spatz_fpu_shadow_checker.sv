@@ -683,7 +683,7 @@ module spatz_fpu_shadow_checker
   );
     automatic logic [4:0] real_exp;
     real_exp = real_val[14:10];
-    if (real_exp == 5'h1f) return 1'b0; // inf/nan/special -- not this check's job
+    if (real_exp == 5'h1f) return 1'b0; // inf/nan/special -- checked by reduced_special_mismatch_* first
     return real_exp > bound;
   endfunction
 
@@ -727,7 +727,7 @@ module spatz_fpu_shadow_checker
   );
     automatic logic [7:0] real_exp;
     real_exp = real_val[30:23];
-    if (real_exp == 8'hff) return 1'b0; // inf/nan/special -- not this check's job
+    if (real_exp == 8'hff) return 1'b0; // inf/nan/special -- checked by reduced_special_mismatch_* first
     return real_exp > bound;
   endfunction
 
@@ -845,6 +845,52 @@ module spatz_fpu_shadow_checker
     return diff > 8'(tol);
   endfunction
 
+  // Special-class (Inf/NaN) consistency between shadow and real result.
+  // Evaluated on every ADDMUL/DOTP compare path BEFORE the subnormal skip,
+  // the cancellation-risk exponent bound and the ULP/exponent compares, so
+  // it is never bypassed (those checks exempt an all-ones real exponent).
+  // Flags: exactly one side special (either direction), NaN vs Inf, or
+  // Inf with opposite signs.
+  // Overflow-boundary tolerance: the shadow sees truncated operands and
+  // rounds on a coarser grid, so right at the overflow boundary one side
+  // may legitimately round to Inf while the other stays finite. This is
+  // accepted only when the finite side sits in the top binade (largest
+  // finite exponent) with the same sign as the Inf.
+  // FP8 (E5M2) shadow vs FP16 real.
+  function automatic logic reduced_special_mismatch_fp16(
+    input logic [7:0] shadow, input logic [15:0] real_val
+  );
+    automatic logic sh_sp, re_sp, sh_nan, re_nan, same_sign;
+    sh_sp     = reduced_fp8_special(shadow);
+    re_sp     = reduced_fp16_special(real_val);
+    sh_nan    = reduced_nan8(shadow);
+    re_nan    = re_sp && (real_val[9:0] != 10'd0);
+    same_sign = (shadow[7] == real_val[15]);
+    if (!sh_sp && !re_sp) return 1'b0;
+    if (sh_sp && re_sp)   return (sh_nan != re_nan) || (!sh_nan && !same_sign);
+    if (sh_sp && !sh_nan) return !(same_sign && (real_val[14:10] == 5'h1e));
+    if (re_sp && !re_nan) return !(same_sign && (shadow[6:2] == 5'h1e));
+    return 1'b1; // NaN on exactly one side
+  endfunction
+
+  // FP16ALT (E8M7) shadow vs FP32 real. An FP16ALT real value can be
+  // checked by passing {value, 16'h0} (FP16ALT is the top half of FP32).
+  function automatic logic reduced_special_mismatch_fp32(
+    input logic [15:0] shadow, input logic [31:0] real_val
+  );
+    automatic logic sh_sp, re_sp, sh_nan, re_nan, same_sign;
+    sh_sp     = (shadow[14:7] == 8'hff);
+    re_sp     = reduced_fp32_special(real_val);
+    sh_nan    = reduced_nan16(shadow);
+    re_nan    = re_sp && (real_val[22:0] != 23'd0);
+    same_sign = (shadow[15] == real_val[31]);
+    if (!sh_sp && !re_sp) return 1'b0;
+    if (sh_sp && re_sp)   return (sh_nan != re_nan) || (!sh_nan && !same_sign);
+    if (sh_sp && !sh_nan) return !(same_sign && (real_val[30:23] == 8'hfe));
+    if (re_sp && !re_nan) return !(same_sign && (shadow[14:7] == 8'hfe));
+    return 1'b1; // NaN on exactly one side
+  endfunction
+
   logic [2:0][31:0] reduced_addmul_operands;
   fp_format_e       reduced_addmul_fmt;
   logic             reduced_addmul_vectorial;
@@ -852,6 +898,7 @@ module spatz_fpu_shadow_checker
   logic [31:0]      reduced_addmul_result;
   logic             reduced_addmul_in_ready;
   logic             reduced_addmul_out_valid;
+  logic             reduced_addmul_out_ready;
   logic             reduced_addmul_busy;
   logic             reduced_addmul_supported;
 
@@ -984,7 +1031,7 @@ module spatz_fpu_shadow_checker
     .extension_bit_o( /* unused */ ),
     .tag_o          ( reduced_addmul_tag_o ),
     .out_valid_o    ( reduced_addmul_out_valid ),
-    .out_ready_i    ( result_ready_i ),
+    .out_ready_i    ( reduced_addmul_out_ready ),
     .busy_o         ( reduced_addmul_busy )
   );
 
@@ -1033,6 +1080,13 @@ module spatz_fpu_shadow_checker
     end
   end
 
+  // Pop the shadow only on the real handshake of ITS OWN instruction: results of
+  // other opgroups (e.g. CONV) can still be draining through fpnew's output
+  // arbiter when the shadow (which has no such contention) is already valid,
+  // and popping on any result_ready_i would pair it with the wrong result.
+  assign reduced_addmul_out_ready = result_ready_i && result_valid_i &&
+                                    (result_id_i == reduced_addmul_tag_o.id);
+
   logic                 reduced_addmul_cmp_valid_q;
   reduced_addmul_tag_t  reduced_addmul_tag_q;
   logic [31:0]          reduced_addmul_result_q;
@@ -1051,7 +1105,7 @@ module spatz_fpu_shadow_checker
       // Captured alongside result_i_q above: the same condition that used
       // to gate the (now-deferred) comparison directly, just latched a
       // cycle earlier instead of re-sampled a cycle later.
-      reduced_addmul_cmp_valid_q <= reduced_addmul_out_valid && result_ready_i;
+      reduced_addmul_cmp_valid_q <= reduced_addmul_out_valid && reduced_addmul_out_ready;
       reduced_addmul_tag_q       <= reduced_addmul_tag_o;
       reduced_addmul_result_q    <= reduced_addmul_result;
     end
@@ -1098,7 +1152,9 @@ module spatz_fpu_shadow_checker
         unique case (reduced_addmul_tag_q.real_fmt)
           FP32: begin
             real_q = reduced_fp32_to_fp16alt(result_i_q[31:0]);
-            if (!reduced_fp32_subnormal(result_i_q[31:0])) begin
+            if (reduced_special_mismatch_fp32(reduced_addmul_result_q[15:0], result_i_q[31:0])) begin
+              reduced_addmul_fault_comb = 1'b1;
+            end else if (!reduced_fp32_subnormal(result_i_q[31:0])) begin
               // Bypass-classified instructions get the input-derived
               // plausibility bound instead of a full skip -- same as the
               // FP16/DOTP treatment above (see reduced_fp32_exp_bound).
@@ -1117,7 +1173,9 @@ module spatz_fpu_shadow_checker
               if (lane < lanes) begin
                 real_lane = result_i_q >> (16 * lane);
                 real_q8    = reduced_fp16_to_fp8(real_lane);
-                if (!reduced_fp16_subnormal(real_lane)) begin
+                if (reduced_special_mismatch_fp16(reduced_addmul_result_q[8*lane +: 8], real_lane)) begin
+                  lane_mismatch = 1'b1;
+                end else if (!reduced_fp16_subnormal(real_lane)) begin
                   // Cancellation/subnormal-risk lanes get a plausibility
                   // bound on the real result's own exponent (derived from
                   // the trusted input operands, see reduced_fp16_exp_bound)
@@ -1438,12 +1496,13 @@ module spatz_fpu_shadow_checker
   );
     automatic logic [7:0] real_exp;
     real_exp = real_val[30:23];
-    if (real_exp == 8'hff) return 1'b0; // inf/nan/special -- not this check's job
+    if (real_exp == 8'hff) return 1'b0; // inf/nan/special -- checked by reduced_special_mismatch_* first
     return real_exp > bound;
   endfunction
 
   logic [2:0][15:0] reduced_dotp_operands;
   reduced_dotp_tag_t reduced_dotp_tag_i, reduced_dotp_tag_o;
+  logic reduced_dotp_out_ready;
   logic [15:0] reduced_dotp_result;
   logic        reduced_dotp_in_ready;
   logic        reduced_dotp_out_valid;
@@ -1536,13 +1595,17 @@ module spatz_fpu_shadow_checker
     .mask_o          ( /* unused */ ),
     .aux_o           ( /* unused */ ),
     .out_valid_o     ( reduced_dotp_out_valid ),
-    .out_ready_i     ( result_ready_i ),
+    .out_ready_i     ( reduced_dotp_out_ready ),
     .busy_o          ( reduced_dotp_busy )
   );
 
   // Same deferred-compare rationale as the ADDMUL stage above -- shares
   // this module's result_i_q/result_valid_q, adds only its own
   // result/tag/cmp_valid capture.
+  // Same own-instruction handshake as reduced_addmul_out_ready above.
+  assign reduced_dotp_out_ready = result_ready_i && result_valid_i &&
+                                  (result_id_i == reduced_dotp_tag_o.id);
+
   logic               reduced_dotp_cmp_valid_q;
   reduced_dotp_tag_t  reduced_dotp_tag_q;
   logic [15:0]        reduced_dotp_result_q;
@@ -1553,7 +1616,7 @@ module spatz_fpu_shadow_checker
       reduced_dotp_tag_q       <= '{default: '0};
       reduced_dotp_result_q    <= '0;
     end else begin
-      reduced_dotp_cmp_valid_q <= reduced_dotp_out_valid && result_ready_i;
+      reduced_dotp_cmp_valid_q <= reduced_dotp_out_valid && reduced_dotp_out_ready;
       reduced_dotp_tag_q       <= reduced_dotp_tag_o;
       reduced_dotp_result_q    <= reduced_dotp_result;
     end
@@ -1569,6 +1632,13 @@ module spatz_fpu_shadow_checker
         reduced_dotp_fault_comb = 1'b1;
       end else if (!result_valid_q) begin
         // Shadow/real control misalignment is still a hard fault.
+        reduced_dotp_fault_comb = 1'b1;
+      // Inf/NaN class consistency first, on every DOTP path (the bypass
+      // bound below exempts an all-ones real exponent). FP16ALT real
+      // results (real_is_fp8) are widened to FP32 layout by zero-padding.
+      end else if (reduced_special_mismatch_fp32(reduced_dotp_result_q,
+                     reduced_dotp_tag_q.real_is_fp8 ? {result_i_q[15:0], 16'h0}
+                                                    : result_i_q[31:0])) begin
         reduced_dotp_fault_comb = 1'b1;
       // FP8->FP16ALT mapping: exact precision on both sides, so a single
       // uniform exponent-only compare (no bypass) -- see
@@ -2134,20 +2204,60 @@ module spatz_fpu_shadow_checker
     end
   end
 
-  // Replay marker, same scheme: expected value = bypass_risk_o of the accepted word.
-  logic replay_q [2**IdWidth];
+  // Replay marker: its expected value is bypass_risk_o of each accepted WORD,
+  // not of the instruction. One instruction id carries many words, and a
+  // non-replayed word can be followed back-to-back by a replayed word of the
+  // same id while the first is still in flight, so a single expected bit per
+  // id (the narrowing scheme above) would be overwritten before the older
+  // word retires and raise a false fault. Instead, count the outstanding
+  // replayed / non-replayed words per id: a retiring word whose marker kind
+  // has no outstanding word of that id is a spurious (corrupted) marker.
+  // Order-independent, so results of different opgroups may retire in any
+  // order. Counts are bounded by MaxOutstanding (handshake check above) and
+  // are resynchronized to zero whenever the FPU is fully drained, so a real
+  // fault that skews them cannot cause persistent false alarms afterwards.
+  logic [OutCntWidth-1:0] replay_cnt_q   [2**IdWidth];
+  logic [OutCntWidth-1:0] noreplay_cnt_q [2**IdWidth];
 
   always_ff @(posedge clk_i or negedge rst_ni) begin
     if (!rst_ni) begin
-      for (int i = 0; i < 2**IdWidth; i++) replay_q[i] <= 1'b0;
-    end else if (accept_event) begin
-      replay_q[expected_id_i] <= bypass_risk_o;
+      for (int i = 0; i < 2**IdWidth; i++) begin
+        replay_cnt_q[i]   <= '0;
+        noreplay_cnt_q[i] <= '0;
+      end
+    end else if (!accept_event && !retire_event && (outstanding_q == '0)) begin
+      for (int i = 0; i < 2**IdWidth; i++) begin
+        replay_cnt_q[i]   <= '0;
+        noreplay_cnt_q[i] <= '0;
+      end
+    end else begin
+      for (int i = 0; i < 2**IdWidth; i++) begin
+        automatic logic acc_rep   = accept_event && (expected_id_i == IdWidth'(i)) &&  bypass_risk_o;
+        automatic logic acc_norep = accept_event && (expected_id_i == IdWidth'(i)) && !bypass_risk_o;
+        automatic logic ret_rep   = retire_event && (result_id_i   == IdWidth'(i)) &&  result_tag_replay_i;
+        automatic logic ret_norep = retire_event && (result_id_i   == IdWidth'(i)) && !result_tag_replay_i;
+        if (acc_rep && !ret_rep) begin
+          if (replay_cnt_q[i] != OutCntWidth'(MaxOutstanding)) replay_cnt_q[i] <= replay_cnt_q[i] + 1'b1;
+        end else if (ret_rep && !acc_rep) begin
+          if (replay_cnt_q[i] != '0) replay_cnt_q[i] <= replay_cnt_q[i] - 1'b1;
+        end
+        if (acc_norep && !ret_norep) begin
+          if (noreplay_cnt_q[i] != OutCntWidth'(MaxOutstanding)) noreplay_cnt_q[i] <= noreplay_cnt_q[i] + 1'b1;
+        end else if (ret_norep && !acc_norep) begin
+          if (noreplay_cnt_q[i] != '0) noreplay_cnt_q[i] <= noreplay_cnt_q[i] - 1'b1;
+        end
+      end
     end
   end
 
+  logic replay_tag_fault;
+  assign replay_tag_fault = retire_event &&
+      (result_tag_replay_i ? (replay_cnt_q[result_id_i]   == '0)
+                           : (noreplay_cnt_q[result_id_i] == '0));
+
   logic tag_fault_comb;
   assign tag_fault_comb = retire_event && ((narrowing_q[result_id_i] != result_tag_narrowing_i) ||
-                                           (replay_q[result_id_i]    != result_tag_replay_i));
+                                           replay_tag_fault);
 
   // =====================================================================
   // Final fault output

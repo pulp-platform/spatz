@@ -2234,20 +2234,20 @@ module spatz_cluster_peripheral_reg_top #(
   );
 
 
-  // R[quad_cfg_array]: V(False)
+  // R[err_monitor_clear]: V(False)
 
   spatz_prim_subreg_tmr #(
     .DW      (32),
     .SWACCESS("RW"),
-    .RESVAL  (32'h0)
-  ) u_quad_cfg_array (
+    .RESVAL  (1'h0)
+  ) u_err_monitor_clear (
     .clk_i   (clk_i    ),
     .rst_ni  (rst_ni  ),
     .tmr_fault_o (subreg_tmr_fault[68]),
 
     // from register interface
-    .we     (quad_cfg_array_we),
-    .wd     (quad_cfg_array_wd),
+    .we     (err_monitor_clear_we),
+    .wd     (err_monitor_clear_wd),
 
     // from internal hardware
     .de     (1'b0),
@@ -2255,22 +2255,24 @@ module spatz_cluster_peripheral_reg_top #(
 
     // to internal hardware
     .qe     (),
-    .q      (reg2hw.quad_cfg_array.q ),
+    .q      (reg2hw.err_monitor_clear.q ),
 
     // to register interface (read)
-    .qs     (quad_cfg_array_qs)
+    .qs     (err_monitor_clear_qs)
   );
 
 
-  // R[tcdm_init]: V(True)
+
+  // Subregister 0 of Multireg vrf_correctable_count
+  // R[vrf_correctable_count]: V(True)
 
   prim_subreg_ext #(
-    .DW    (1)
-  ) u_tcdm_init (
-    .re     (tcdm_init_re),
-    .we     (tcdm_init_we),
-    .wd     (tcdm_init_wd),
-    .d      (hw2reg.tcdm_init.d),
+    .DW    (32)
+  ) u_vrf_correctable_count (
+    .re     (vrf_correctable_count_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.vrf_correctable_count[0].d),
     .qre    (),
     .qe     (reg2hw.tcdm_init.qe),
     .q      (reg2hw.tcdm_init.q ),
@@ -2299,172 +2301,337 @@ module spatz_cluster_peripheral_reg_top #(
 
     // to internal hardware
     .qe     (),
-    .q      (reg2hw.tcdm_scrub_interval.q ),
-
-    // to register interface (read)
-    .qs     (tcdm_scrub_interval_qs)
+    .q      (reg2hw.vrf_correctable_count[0].q ),
+    .qs     (vrf_correctable_count_qs)
   );
 
 
 
+  // Subregister 0 of Multireg vrf_uncorrectable_count
+  // R[vrf_uncorrectable_count]: V(True)
 
-  logic [15:0] addr_hit;
-  always_comb begin
-    addr_hit = '0;
-    addr_hit[ 0] = (reg_addr == SPATZ_CLUSTER_PERIPHERAL_PERF_COUNTER_ENABLE_0_OFFSET);
-    addr_hit[ 1] = (reg_addr == SPATZ_CLUSTER_PERIPHERAL_PERF_COUNTER_ENABLE_1_OFFSET);
-    addr_hit[ 2] = (reg_addr == SPATZ_CLUSTER_PERIPHERAL_HART_SELECT_0_OFFSET);
-    addr_hit[ 3] = (reg_addr == SPATZ_CLUSTER_PERIPHERAL_HART_SELECT_1_OFFSET);
-    addr_hit[ 4] = (reg_addr == SPATZ_CLUSTER_PERIPHERAL_PERF_COUNTER_0_OFFSET);
-    addr_hit[ 5] = (reg_addr == SPATZ_CLUSTER_PERIPHERAL_PERF_COUNTER_1_OFFSET);
-    addr_hit[ 6] = (reg_addr == SPATZ_CLUSTER_PERIPHERAL_CL_CLINT_SET_OFFSET);
-    addr_hit[ 7] = (reg_addr == SPATZ_CLUSTER_PERIPHERAL_CL_CLINT_CLEAR_OFFSET);
-    addr_hit[ 8] = (reg_addr == SPATZ_CLUSTER_PERIPHERAL_HW_BARRIER_OFFSET);
-    addr_hit[ 9] = (reg_addr == SPATZ_CLUSTER_PERIPHERAL_ICACHE_PREFETCH_ENABLE_OFFSET);
-    addr_hit[10] = (reg_addr == SPATZ_CLUSTER_PERIPHERAL_SPATZ_STATUS_OFFSET);
-    addr_hit[11] = (reg_addr == SPATZ_CLUSTER_PERIPHERAL_CLUSTER_BOOT_CONTROL_OFFSET);
-    addr_hit[12] = (reg_addr == SPATZ_CLUSTER_PERIPHERAL_CLUSTER_EOC_EXIT_OFFSET);
-    addr_hit[13] = (reg_addr == SPATZ_CLUSTER_PERIPHERAL_QUAD_CFG_ARRAY_OFFSET);
-    addr_hit[14] = (reg_addr == SPATZ_CLUSTER_PERIPHERAL_TCDM_INIT_OFFSET);
-    addr_hit[15] = (reg_addr == SPATZ_CLUSTER_PERIPHERAL_TCDM_SCRUB_INTERVAL_OFFSET);
-  end
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_vrf_uncorrectable_count (
+    .re     (vrf_uncorrectable_count_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.vrf_uncorrectable_count[0].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.vrf_uncorrectable_count[0].q ),
+    .qs     (vrf_uncorrectable_count_qs)
+  );
 
-  assign addrmiss = (reg_re || reg_we) ? ~|addr_hit : 1'b0 ;
 
-  // Check sub-word write is permitted
-  always_comb begin
-    wr_err = (reg_we &
-              ((addr_hit[ 0] & (|(SPATZ_CLUSTER_PERIPHERAL_PERMIT[ 0] & ~reg_be))) |
-               (addr_hit[ 1] & (|(SPATZ_CLUSTER_PERIPHERAL_PERMIT[ 1] & ~reg_be))) |
-               (addr_hit[ 2] & (|(SPATZ_CLUSTER_PERIPHERAL_PERMIT[ 2] & ~reg_be))) |
-               (addr_hit[ 3] & (|(SPATZ_CLUSTER_PERIPHERAL_PERMIT[ 3] & ~reg_be))) |
-               (addr_hit[ 4] & (|(SPATZ_CLUSTER_PERIPHERAL_PERMIT[ 4] & ~reg_be))) |
-               (addr_hit[ 5] & (|(SPATZ_CLUSTER_PERIPHERAL_PERMIT[ 5] & ~reg_be))) |
-               (addr_hit[ 6] & (|(SPATZ_CLUSTER_PERIPHERAL_PERMIT[ 6] & ~reg_be))) |
-               (addr_hit[ 7] & (|(SPATZ_CLUSTER_PERIPHERAL_PERMIT[ 7] & ~reg_be))) |
-               (addr_hit[ 8] & (|(SPATZ_CLUSTER_PERIPHERAL_PERMIT[ 8] & ~reg_be))) |
-               (addr_hit[ 9] & (|(SPATZ_CLUSTER_PERIPHERAL_PERMIT[ 9] & ~reg_be))) |
-               (addr_hit[10] & (|(SPATZ_CLUSTER_PERIPHERAL_PERMIT[10] & ~reg_be))) |
-               (addr_hit[11] & (|(SPATZ_CLUSTER_PERIPHERAL_PERMIT[11] & ~reg_be))) |
-               (addr_hit[12] & (|(SPATZ_CLUSTER_PERIPHERAL_PERMIT[12] & ~reg_be))) |
-               (addr_hit[13] & (|(SPATZ_CLUSTER_PERIPHERAL_PERMIT[13] & ~reg_be))) |
-               (addr_hit[14] & (|(SPATZ_CLUSTER_PERIPHERAL_PERMIT[14] & ~reg_be))) |
-               (addr_hit[15] & (|(SPATZ_CLUSTER_PERIPHERAL_PERMIT[15] & ~reg_be)))));
-  end
 
-  assign perf_counter_enable_0_cycle_0_we = addr_hit[0] & reg_we & !reg_error;
-  assign perf_counter_enable_0_cycle_0_wd = reg_wdata[0];
+  // Subregister 0 of Multireg vlsu_correctable_count
+  // R[vlsu_correctable_count]: V(True)
 
-  assign perf_counter_enable_0_tcdm_accessed_0_we = addr_hit[0] & reg_we & !reg_error;
-  assign perf_counter_enable_0_tcdm_accessed_0_wd = reg_wdata[1];
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_vlsu_correctable_count (
+    .re     (vlsu_correctable_count_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.vlsu_correctable_count[0].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.vlsu_correctable_count[0].q ),
+    .qs     (vlsu_correctable_count_qs)
+  );
 
-  assign perf_counter_enable_0_tcdm_congested_0_we = addr_hit[0] & reg_we & !reg_error;
-  assign perf_counter_enable_0_tcdm_congested_0_wd = reg_wdata[2];
 
-  assign perf_counter_enable_0_issue_fpu_0_we = addr_hit[0] & reg_we & !reg_error;
-  assign perf_counter_enable_0_issue_fpu_0_wd = reg_wdata[3];
 
-  assign perf_counter_enable_0_issue_fpu_seq_0_we = addr_hit[0] & reg_we & !reg_error;
-  assign perf_counter_enable_0_issue_fpu_seq_0_wd = reg_wdata[4];
+  // Subregister 0 of Multireg vlsu_uncorrectable_count
+  // R[vlsu_uncorrectable_count]: V(True)
 
-  assign perf_counter_enable_0_issue_core_to_fpu_0_we = addr_hit[0] & reg_we & !reg_error;
-  assign perf_counter_enable_0_issue_core_to_fpu_0_wd = reg_wdata[5];
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_vlsu_uncorrectable_count (
+    .re     (vlsu_uncorrectable_count_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.vlsu_uncorrectable_count[0].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.vlsu_uncorrectable_count[0].q ),
+    .qs     (vlsu_uncorrectable_count_qs)
+  );
 
-  assign perf_counter_enable_0_retired_instr_0_we = addr_hit[0] & reg_we & !reg_error;
-  assign perf_counter_enable_0_retired_instr_0_wd = reg_wdata[6];
 
-  assign perf_counter_enable_0_retired_load_0_we = addr_hit[0] & reg_we & !reg_error;
-  assign perf_counter_enable_0_retired_load_0_wd = reg_wdata[7];
 
-  assign perf_counter_enable_0_retired_i_0_we = addr_hit[0] & reg_we & !reg_error;
-  assign perf_counter_enable_0_retired_i_0_wd = reg_wdata[8];
+  // Subregister 0 of Multireg tcdm_rd_correctable_count
+  // R[tcdm_rd_correctable_count_0]: V(True)
 
-  assign perf_counter_enable_0_retired_acc_0_we = addr_hit[0] & reg_we & !reg_error;
-  assign perf_counter_enable_0_retired_acc_0_wd = reg_wdata[9];
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_correctable_count_0 (
+    .re     (tcdm_rd_correctable_count_0_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_correctable_count[0].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_correctable_count[0].q ),
+    .qs     (tcdm_rd_correctable_count_0_qs)
+  );
 
-  assign perf_counter_enable_0_dma_aw_stall_0_we = addr_hit[0] & reg_we & !reg_error;
-  assign perf_counter_enable_0_dma_aw_stall_0_wd = reg_wdata[10];
+  // Subregister 1 of Multireg tcdm_rd_correctable_count
+  // R[tcdm_rd_correctable_count_1]: V(True)
 
-  assign perf_counter_enable_0_dma_ar_stall_0_we = addr_hit[0] & reg_we & !reg_error;
-  assign perf_counter_enable_0_dma_ar_stall_0_wd = reg_wdata[11];
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_correctable_count_1 (
+    .re     (tcdm_rd_correctable_count_1_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_correctable_count[1].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_correctable_count[1].q ),
+    .qs     (tcdm_rd_correctable_count_1_qs)
+  );
 
-  assign perf_counter_enable_0_dma_r_stall_0_we = addr_hit[0] & reg_we & !reg_error;
-  assign perf_counter_enable_0_dma_r_stall_0_wd = reg_wdata[12];
+  // Subregister 2 of Multireg tcdm_rd_correctable_count
+  // R[tcdm_rd_correctable_count_2]: V(True)
 
-  assign perf_counter_enable_0_dma_w_stall_0_we = addr_hit[0] & reg_we & !reg_error;
-  assign perf_counter_enable_0_dma_w_stall_0_wd = reg_wdata[13];
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_correctable_count_2 (
+    .re     (tcdm_rd_correctable_count_2_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_correctable_count[2].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_correctable_count[2].q ),
+    .qs     (tcdm_rd_correctable_count_2_qs)
+  );
 
-  assign perf_counter_enable_0_dma_buf_w_stall_0_we = addr_hit[0] & reg_we & !reg_error;
-  assign perf_counter_enable_0_dma_buf_w_stall_0_wd = reg_wdata[14];
+  // Subregister 3 of Multireg tcdm_rd_correctable_count
+  // R[tcdm_rd_correctable_count_3]: V(True)
 
-  assign perf_counter_enable_0_dma_buf_r_stall_0_we = addr_hit[0] & reg_we & !reg_error;
-  assign perf_counter_enable_0_dma_buf_r_stall_0_wd = reg_wdata[15];
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_correctable_count_3 (
+    .re     (tcdm_rd_correctable_count_3_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_correctable_count[3].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_correctable_count[3].q ),
+    .qs     (tcdm_rd_correctable_count_3_qs)
+  );
 
-  assign perf_counter_enable_0_dma_aw_done_0_we = addr_hit[0] & reg_we & !reg_error;
-  assign perf_counter_enable_0_dma_aw_done_0_wd = reg_wdata[16];
+  // Subregister 4 of Multireg tcdm_rd_correctable_count
+  // R[tcdm_rd_correctable_count_4]: V(True)
 
-  assign perf_counter_enable_0_dma_aw_bw_0_we = addr_hit[0] & reg_we & !reg_error;
-  assign perf_counter_enable_0_dma_aw_bw_0_wd = reg_wdata[17];
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_correctable_count_4 (
+    .re     (tcdm_rd_correctable_count_4_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_correctable_count[4].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_correctable_count[4].q ),
+    .qs     (tcdm_rd_correctable_count_4_qs)
+  );
 
-  assign perf_counter_enable_0_dma_ar_done_0_we = addr_hit[0] & reg_we & !reg_error;
-  assign perf_counter_enable_0_dma_ar_done_0_wd = reg_wdata[18];
+  // Subregister 5 of Multireg tcdm_rd_correctable_count
+  // R[tcdm_rd_correctable_count_5]: V(True)
 
-  assign perf_counter_enable_0_dma_ar_bw_0_we = addr_hit[0] & reg_we & !reg_error;
-  assign perf_counter_enable_0_dma_ar_bw_0_wd = reg_wdata[19];
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_correctable_count_5 (
+    .re     (tcdm_rd_correctable_count_5_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_correctable_count[5].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_correctable_count[5].q ),
+    .qs     (tcdm_rd_correctable_count_5_qs)
+  );
 
-  assign perf_counter_enable_0_dma_r_done_0_we = addr_hit[0] & reg_we & !reg_error;
-  assign perf_counter_enable_0_dma_r_done_0_wd = reg_wdata[20];
+  // Subregister 6 of Multireg tcdm_rd_correctable_count
+  // R[tcdm_rd_correctable_count_6]: V(True)
 
-  assign perf_counter_enable_0_dma_r_bw_0_we = addr_hit[0] & reg_we & !reg_error;
-  assign perf_counter_enable_0_dma_r_bw_0_wd = reg_wdata[21];
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_correctable_count_6 (
+    .re     (tcdm_rd_correctable_count_6_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_correctable_count[6].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_correctable_count[6].q ),
+    .qs     (tcdm_rd_correctable_count_6_qs)
+  );
 
-  assign perf_counter_enable_0_dma_w_done_0_we = addr_hit[0] & reg_we & !reg_error;
-  assign perf_counter_enable_0_dma_w_done_0_wd = reg_wdata[22];
+  // Subregister 7 of Multireg tcdm_rd_correctable_count
+  // R[tcdm_rd_correctable_count_7]: V(True)
 
-  assign perf_counter_enable_0_dma_w_bw_0_we = addr_hit[0] & reg_we & !reg_error;
-  assign perf_counter_enable_0_dma_w_bw_0_wd = reg_wdata[23];
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_correctable_count_7 (
+    .re     (tcdm_rd_correctable_count_7_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_correctable_count[7].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_correctable_count[7].q ),
+    .qs     (tcdm_rd_correctable_count_7_qs)
+  );
 
-  assign perf_counter_enable_0_dma_b_done_0_we = addr_hit[0] & reg_we & !reg_error;
-  assign perf_counter_enable_0_dma_b_done_0_wd = reg_wdata[24];
+  // Subregister 8 of Multireg tcdm_rd_correctable_count
+  // R[tcdm_rd_correctable_count_8]: V(True)
 
-  assign perf_counter_enable_0_dma_busy_0_we = addr_hit[0] & reg_we & !reg_error;
-  assign perf_counter_enable_0_dma_busy_0_wd = reg_wdata[25];
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_correctable_count_8 (
+    .re     (tcdm_rd_correctable_count_8_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_correctable_count[8].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_correctable_count[8].q ),
+    .qs     (tcdm_rd_correctable_count_8_qs)
+  );
 
-  assign perf_counter_enable_0_icache_miss_0_we = addr_hit[0] & reg_we & !reg_error;
-  assign perf_counter_enable_0_icache_miss_0_wd = reg_wdata[26];
+  // Subregister 9 of Multireg tcdm_rd_correctable_count
+  // R[tcdm_rd_correctable_count_9]: V(True)
 
-  assign perf_counter_enable_0_icache_hit_0_we = addr_hit[0] & reg_we & !reg_error;
-  assign perf_counter_enable_0_icache_hit_0_wd = reg_wdata[27];
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_correctable_count_9 (
+    .re     (tcdm_rd_correctable_count_9_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_correctable_count[9].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_correctable_count[9].q ),
+    .qs     (tcdm_rd_correctable_count_9_qs)
+  );
 
-  assign perf_counter_enable_0_icache_prefetch_0_we = addr_hit[0] & reg_we & !reg_error;
-  assign perf_counter_enable_0_icache_prefetch_0_wd = reg_wdata[28];
+  // Subregister 10 of Multireg tcdm_rd_correctable_count
+  // R[tcdm_rd_correctable_count_10]: V(True)
 
-  assign perf_counter_enable_0_icache_double_hit_0_we = addr_hit[0] & reg_we & !reg_error;
-  assign perf_counter_enable_0_icache_double_hit_0_wd = reg_wdata[29];
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_correctable_count_10 (
+    .re     (tcdm_rd_correctable_count_10_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_correctable_count[10].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_correctable_count[10].q ),
+    .qs     (tcdm_rd_correctable_count_10_qs)
+  );
 
-  assign perf_counter_enable_0_icache_stall_0_we = addr_hit[0] & reg_we & !reg_error;
-  assign perf_counter_enable_0_icache_stall_0_wd = reg_wdata[30];
+  // Subregister 11 of Multireg tcdm_rd_correctable_count
+  // R[tcdm_rd_correctable_count_11]: V(True)
 
-  assign perf_counter_enable_1_cycle_1_we = addr_hit[1] & reg_we & !reg_error;
-  assign perf_counter_enable_1_cycle_1_wd = reg_wdata[0];
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_correctable_count_11 (
+    .re     (tcdm_rd_correctable_count_11_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_correctable_count[11].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_correctable_count[11].q ),
+    .qs     (tcdm_rd_correctable_count_11_qs)
+  );
 
-  assign perf_counter_enable_1_tcdm_accessed_1_we = addr_hit[1] & reg_we & !reg_error;
-  assign perf_counter_enable_1_tcdm_accessed_1_wd = reg_wdata[1];
+  // Subregister 12 of Multireg tcdm_rd_correctable_count
+  // R[tcdm_rd_correctable_count_12]: V(True)
 
-  assign perf_counter_enable_1_tcdm_congested_1_we = addr_hit[1] & reg_we & !reg_error;
-  assign perf_counter_enable_1_tcdm_congested_1_wd = reg_wdata[2];
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_correctable_count_12 (
+    .re     (tcdm_rd_correctable_count_12_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_correctable_count[12].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_correctable_count[12].q ),
+    .qs     (tcdm_rd_correctable_count_12_qs)
+  );
 
-  assign perf_counter_enable_1_issue_fpu_1_we = addr_hit[1] & reg_we & !reg_error;
-  assign perf_counter_enable_1_issue_fpu_1_wd = reg_wdata[3];
+  // Subregister 13 of Multireg tcdm_rd_correctable_count
+  // R[tcdm_rd_correctable_count_13]: V(True)
 
-  assign perf_counter_enable_1_issue_fpu_seq_1_we = addr_hit[1] & reg_we & !reg_error;
-  assign perf_counter_enable_1_issue_fpu_seq_1_wd = reg_wdata[4];
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_correctable_count_13 (
+    .re     (tcdm_rd_correctable_count_13_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_correctable_count[13].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_correctable_count[13].q ),
+    .qs     (tcdm_rd_correctable_count_13_qs)
+  );
 
-  assign perf_counter_enable_1_issue_core_to_fpu_1_we = addr_hit[1] & reg_we & !reg_error;
-  assign perf_counter_enable_1_issue_core_to_fpu_1_wd = reg_wdata[5];
+  // Subregister 14 of Multireg tcdm_rd_correctable_count
+  // R[tcdm_rd_correctable_count_14]: V(True)
 
-  assign perf_counter_enable_1_retired_instr_1_we = addr_hit[1] & reg_we & !reg_error;
-  assign perf_counter_enable_1_retired_instr_1_wd = reg_wdata[6];
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_correctable_count_14 (
+    .re     (tcdm_rd_correctable_count_14_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_correctable_count[14].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_correctable_count[14].q ),
+    .qs     (tcdm_rd_correctable_count_14_qs)
+  );
+
+  // Subregister 15 of Multireg tcdm_rd_correctable_count
+  // R[tcdm_rd_correctable_count_15]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_correctable_count_15 (
+    .re     (tcdm_rd_correctable_count_15_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_correctable_count[15].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_correctable_count[15].q ),
+    .qs     (tcdm_rd_correctable_count_15_qs)
+  );
+
+  // Subregister 16 of Multireg tcdm_rd_correctable_count
+  // R[tcdm_rd_correctable_count_16]: V(True)
+
+  prim_subreg_ext #(
+    .DW    (32)
+  ) u_tcdm_rd_correctable_count_16 (
+    .re     (tcdm_rd_correctable_count_16_re),
+    .we     (1'b0),
+    .wd     ('0),
+    .d      (hw2reg.tcdm_rd_correctable_count[16].d),
+    .qre    (),
+    .qe     (),
+    .q      (reg2hw.tcdm_rd_correctable_count[16].q ),
+    .qs     (tcdm_rd_correctable_count_16_qs)
+  );
 
   assign perf_counter_enable_1_retired_load_1_we = addr_hit[1] & reg_we & !reg_error;
   assign perf_counter_enable_1_retired_load_1_wd = reg_wdata[7];
@@ -2779,3 +2946,5 @@ module spatz_cluster_peripheral_reg_top_intf
   );
   
 endmodule
+
+
