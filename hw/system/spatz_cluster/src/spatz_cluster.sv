@@ -907,7 +907,7 @@ module spatz_cluster
         .UnprotectedWidth (DataWidth),
         .ProtectedWidth   (TCDMProtDataWidth),
         .InputECC         (1),// 0: encode on input; 1: input is pre-encoded codeword
-        .NumRMWCuts       (0), // Number of cuts in the read-modify-write path
+        .NumRMWCuts       (1), // Number of cuts in the read-modify-write path
         .SimInit          ("zeros"), // ("zeros", "ones", "random", "none")
         .HwInitEnabled    (1'b1),
         .ByteWidth        (8)
@@ -1828,6 +1828,7 @@ module spatz_cluster
     .quad_cfg_array_o         (quad_cfg_array        ),
     .tmr_fault_o              (periph_tmr_fault      ),
     .tcdm_init_o              (tcdm_init             ),
+    .tmr_fault_o              (periph_tmr_fault      ),
     .tcdm_init_busy_i         (|sram_init_busy       ),
     .tcdm_scrub_interval_o    (tcdm_scrub_interval   ),
     .perf_counter_o           (perf_counter          )

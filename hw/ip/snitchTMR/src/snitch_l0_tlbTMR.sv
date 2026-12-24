@@ -125,6 +125,7 @@ wire tag_t [ (NrEntries-1) :0] tag_dVotedC;
 wire tag_t [ (NrEntries-1) :0] tag_dVotedB;
 wire tag_t [ (NrEntries-1) :0] tag_dVotedA;
 tag_t [NrEntries - 1:0] tag_dA;
+logic tag_wrA, tag_wrB, tag_wrC;
 tag_t [NrEntries - 1:0] tag_dB;
 tag_t [NrEntries - 1:0] tag_dC;
 tag_t [NrEntries - 1:0] tag_qA;
@@ -137,12 +138,14 @@ logic is_4megaA;
 logic is_4megaB;
 logic is_4megaC;
 logic [NrEntries - 1:0] tag_valid_dA;
+logic tag_valid_wrA, tag_valid_wrB, tag_valid_wrC;
 logic [NrEntries - 1:0] tag_valid_dB;
 logic [NrEntries - 1:0] tag_valid_dC;
 logic [NrEntries - 1:0] tag_valid_qA;
 logic [NrEntries - 1:0] tag_valid_qB;
 logic [NrEntries - 1:0] tag_valid_qC;
 logic [$clog2(NrEntries+1) - 1:0] evict_dA;
+logic evict_wrA, evict_wrB, evict_wrC;
 logic [$clog2(NrEntries+1) - 1:0] evict_dB;
 logic [$clog2(NrEntries+1) - 1:0] evict_dC;
 logic [$clog2(NrEntries+1) - 1:0] evict_qA;
@@ -152,6 +155,7 @@ l0_pte_t [NrEntries - 1:0] pte_qA;
 l0_pte_t [NrEntries - 1:0] pte_qB;
 l0_pte_t [NrEntries - 1:0] pte_qC;
 l0_pte_t [NrEntries - 1:0] pte_dA;
+logic pte_wrA, pte_wrB, pte_wrC;
 l0_pte_t [NrEntries - 1:0] pte_dB;
 l0_pte_t [NrEntries - 1:0] pte_dC;
 l0_pte_t pteA;
@@ -166,7 +170,9 @@ always_ff @( posedge clk_iA or posedge rst_iA )
       end
     else
       begin
-        tag_valid_qA <= tag_valid_dVotedA;
+        tag_valid_qA <= ((tag_valid_wrA&tag_valid_wrB)|(tag_valid_wrB&tag_valid_wrC)|(tag_valid_wrA&tag_valid_wrC)|
+                        tag_valid_dTmrErrorA|tag_valid_dTmrErrorB|tag_valid_dTmrErrorC)
+                        ? tag_valid_dVotedA : tag_valid_qA;
       end
   end
 
@@ -178,7 +184,9 @@ always_ff @( posedge clk_iB or posedge rst_iB )
       end
     else
       begin
-        tag_valid_qB <= tag_valid_dVotedB;
+        tag_valid_qB <= ((tag_valid_wrA&tag_valid_wrB)|(tag_valid_wrB&tag_valid_wrC)|(tag_valid_wrA&tag_valid_wrC)|
+                        tag_valid_dTmrErrorA|tag_valid_dTmrErrorB|tag_valid_dTmrErrorC)
+                        ? tag_valid_dVotedB : tag_valid_qB;
       end
   end
 
@@ -190,7 +198,9 @@ always_ff @( posedge clk_iC or posedge rst_iC )
       end
     else
       begin
-        tag_valid_qC <= tag_valid_dVotedC;
+        tag_valid_qC <= ((tag_valid_wrA&tag_valid_wrB)|(tag_valid_wrB&tag_valid_wrC)|(tag_valid_wrA&tag_valid_wrC)|
+                        tag_valid_dTmrErrorA|tag_valid_dTmrErrorB|tag_valid_dTmrErrorC)
+                        ? tag_valid_dVotedC : tag_valid_qC;
       end
   end
 
@@ -202,7 +212,9 @@ always_ff @( posedge clk_iA or posedge rst_iA )
       end
     else
       begin
-        tag_qA <= tag_dVotedA;
+        tag_qA <= ((tag_wrA&tag_wrB)|(tag_wrB&tag_wrC)|(tag_wrA&tag_wrC)|
+                  tag_dTmrErrorA|tag_dTmrErrorB|tag_dTmrErrorC)
+                  ? tag_dVotedA : tag_qA;
       end
   end
 
@@ -214,7 +226,9 @@ always_ff @( posedge clk_iB or posedge rst_iB )
       end
     else
       begin
-        tag_qB <= tag_dVotedB;
+        tag_qB <= ((tag_wrA&tag_wrB)|(tag_wrB&tag_wrC)|(tag_wrA&tag_wrC)|
+                  tag_dTmrErrorA|tag_dTmrErrorB|tag_dTmrErrorC)
+                  ? tag_dVotedB : tag_qB;
       end
   end
 
@@ -226,7 +240,9 @@ always_ff @( posedge clk_iC or posedge rst_iC )
       end
     else
       begin
-        tag_qC <= tag_dVotedC;
+        tag_qC <= ((tag_wrA&tag_wrB)|(tag_wrB&tag_wrC)|(tag_wrA&tag_wrC)|
+                  tag_dTmrErrorA|tag_dTmrErrorB|tag_dTmrErrorC)
+                  ? tag_dVotedC : tag_qC;
       end
   end
 
@@ -238,7 +254,9 @@ always_ff @( posedge clk_iA or posedge rst_iA )
       end
     else
       begin
-        pte_qA <= pte_dVotedA;
+        pte_qA <= ((pte_wrA&pte_wrB)|(pte_wrB&pte_wrC)|(pte_wrA&pte_wrC)|
+                  pte_dTmrErrorA|pte_dTmrErrorB|pte_dTmrErrorC)
+                  ? pte_dVotedA : pte_qA;
       end
   end
 
@@ -250,7 +268,9 @@ always_ff @( posedge clk_iB or posedge rst_iB )
       end
     else
       begin
-        pte_qB <= pte_dVotedB;
+        pte_qB <= ((pte_wrA&pte_wrB)|(pte_wrB&pte_wrC)|(pte_wrA&pte_wrC)|
+                  pte_dTmrErrorA|pte_dTmrErrorB|pte_dTmrErrorC)
+                  ? pte_dVotedB : pte_qB;
       end
   end
 
@@ -262,7 +282,9 @@ always_ff @( posedge clk_iC or posedge rst_iC )
       end
     else
       begin
-        pte_qC <= pte_dVotedC;
+        pte_qC <= ((pte_wrA&pte_wrB)|(pte_wrB&pte_wrC)|(pte_wrA&pte_wrC)|
+                  pte_dTmrErrorA|pte_dTmrErrorB|pte_dTmrErrorC)
+                  ? pte_dVotedC : pte_qC;
       end
   end
 logic [NrEntries - 1:0] hitA;
@@ -437,54 +459,90 @@ always_comb
 always_comb
   begin
     tag_valid_dA = tag_valid_qA;
+    tag_valid_wrA = 1'b0;
     tag_dA = tag_qA;
+    tag_wrA = 1'b0;
     pte_dA = pte_qA;
+    pte_wrA = 1'b0;
     if (valid_oA&&ready_iA)
       begin
-        pte_dA[evict_qA] = pte_iA;
+        begin
+          pte_dA[evict_qA] = pte_iA;
+          pte_wrA = 1'b1;
+        end
         tag_dA[evict_qA].va = va_iA;
         tag_dA[evict_qA].is_4mega = is_4mega_iA;
-        tag_valid_dA[evict_qA] = 1'b1;
+        begin
+          tag_valid_dA[evict_qA] = 1'b1;
+          tag_valid_wrA = 1'b1;
+        end
       end
 
     if (flush_iA)
-      tag_valid_dA = '0;
+      begin
+        tag_valid_dA = '0;
+        tag_valid_wrA = 1'b1;
+      end
 
   end
 
 always_comb
   begin
     tag_valid_dB = tag_valid_qB;
+    tag_valid_wrB = 1'b0;
     tag_dB = tag_qB;
+    tag_wrB = 1'b0;
     pte_dB = pte_qB;
+    pte_wrB = 1'b0;
     if (valid_oB&&ready_iB)
       begin
-        pte_dB[evict_qB] = pte_iB;
+        begin
+          pte_dB[evict_qB] = pte_iB;
+          pte_wrB = 1'b1;
+        end
         tag_dB[evict_qB].va = va_iB;
         tag_dB[evict_qB].is_4mega = is_4mega_iB;
-        tag_valid_dB[evict_qB] = 1'b1;
+        begin
+          tag_valid_dB[evict_qB] = 1'b1;
+          tag_valid_wrB = 1'b1;
+        end
       end
 
     if (flush_iB)
-      tag_valid_dB = '0;
+      begin
+        tag_valid_dB = '0;
+        tag_valid_wrB = 1'b1;
+      end
 
   end
 
 always_comb
   begin
     tag_valid_dC = tag_valid_qC;
+    tag_valid_wrC = 1'b0;
     tag_dC = tag_qC;
+    tag_wrC = 1'b0;
     pte_dC = pte_qC;
+    pte_wrC = 1'b0;
     if (valid_oC&&ready_iC)
       begin
-        pte_dC[evict_qC] = pte_iC;
+        begin
+          pte_dC[evict_qC] = pte_iC;
+          pte_wrC = 1'b1;
+        end
         tag_dC[evict_qC].va = va_iC;
         tag_dC[evict_qC].is_4mega = is_4mega_iC;
-        tag_valid_dC[evict_qC] = 1'b1;
+        begin
+          tag_valid_dC[evict_qC] = 1'b1;
+          tag_valid_wrC = 1'b1;
+        end
       end
 
     if (flush_iC)
-      tag_valid_dC = '0;
+      begin
+        tag_valid_dC = '0;
+        tag_valid_wrC = 1'b1;
+      end
 
   end
 if (NrEntries>1)
@@ -498,7 +556,9 @@ if (NrEntries>1)
           end
         else
           begin
-            evict_qA <= evict_dVotedA;
+            evict_qA <= ((evict_wrA&evict_wrB)|(evict_wrB&evict_wrC)|(evict_wrA&evict_wrC)|
+                        evict_dTmrErrorA|evict_dTmrErrorB|evict_dTmrErrorC)
+                        ? evict_dVotedA : evict_qA;
           end
       end
 
@@ -510,7 +570,9 @@ if (NrEntries>1)
           end
         else
           begin
-            evict_qB <= evict_dVotedB;
+            evict_qB <= ((evict_wrA&evict_wrB)|(evict_wrB&evict_wrC)|(evict_wrA&evict_wrC)|
+                        evict_dTmrErrorA|evict_dTmrErrorB|evict_dTmrErrorC)
+                        ? evict_dVotedB : evict_qB;
           end
       end
 
@@ -522,40 +584,63 @@ if (NrEntries>1)
           end
         else
           begin
-            evict_qC <= evict_dVotedC;
+            evict_qC <= ((evict_wrA&evict_wrB)|(evict_wrB&evict_wrC)|(evict_wrA&evict_wrC)|
+                        evict_dTmrErrorA|evict_dTmrErrorB|evict_dTmrErrorC)
+                        ? evict_dVotedC : evict_qC;
           end
       end
 
     always_comb
       begin
         evict_dA = evict_qA;
+        evict_wrA = 1'b0;
         if (valid_oA&&ready_iA)
-          evict_dA++;
+          begin
+            evict_dA++;
+            evict_wrA = 1'b1;
+          end
 
         if (evict_dA==NrEntries-1)
-          evict_dA = 0;
+          begin
+            evict_dA = 0;
+            evict_wrA = 1'b1;
+          end
 
       end
 
     always_comb
       begin
         evict_dB = evict_qB;
+        evict_wrB = 1'b0;
         if (valid_oB&&ready_iB)
-          evict_dB++;
+          begin
+            evict_dB++;
+            evict_wrB = 1'b1;
+          end
 
         if (evict_dB==NrEntries-1)
-          evict_dB = 0;
+          begin
+            evict_dB = 0;
+            evict_wrB = 1'b1;
+          end
 
       end
 
     always_comb
       begin
         evict_dC = evict_qC;
+        evict_wrC = 1'b0;
         if (valid_oC&&ready_iC)
-          evict_dC++;
+          begin
+            evict_dC++;
+            evict_wrC = 1'b1;
+          end
 
         if (evict_dC==NrEntries-1)
-          evict_dC = 0;
+          begin
+            evict_dC = 0;
+            evict_wrC = 1'b1;
+          end
 
       end
   end
