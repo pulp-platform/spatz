@@ -2894,6 +2894,12 @@ module snitch import snitch_pkg::*; import riscv_instr::*; #(
       end
     endcase
 
+    // An instruction on which an interrupt is taken must not be offloaded: mepc points to the
+    // instruction itself, so it would run now and again after the handler returns.
+    if (interrupt) begin
+      acc_qvalid_o = 1'b0;
+    end
+
     // If an instruction issued by accelerator, but resulted in an exception, trigger an illegal instruction
     // Note: same cycle response expected
     if (acc_qvalid_o && acc_qready_i && acc_qrsp_i.exception) begin
