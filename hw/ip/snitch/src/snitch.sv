@@ -206,7 +206,7 @@ module snitch import snitch_pkg::*; import riscv_instr::*; #(
 
   logic acc_stall;
   logic valid_instr;
-  logic exception;
+  logic exception, exception_pc_taken;
 
   logic retire_postinc;                // retire rs1 post-increment update
   logic is_postinc_rrpost;             // current instruction has RRPOST semantics
@@ -535,6 +535,7 @@ module snitch import snitch_pkg::*; import riscv_instr::*; #(
 
   logic [31:0] npc;
   always_comb begin
+    exception_pc_taken = 1'b0;
     pc_d = pc_q;
     npc = pc_q; // the next PC if we wouldn't be in debug mode
     // if we got a valid instruction word increment the PC unless we are waiting for an event
@@ -542,7 +543,10 @@ module snitch import snitch_pkg::*; import riscv_instr::*; #(
       casez (next_pc)
         Consec: npc = consec_pc;
         Alu: npc = alu_result & {{31{1'b1}}, ~zero_lsb};
-        Exception: npc = {tvec_q[M], 2'b0};
+        Exception: begin
+          npc = {tvec_q[M], 2'b0};
+          exception_pc_taken = 1'b1;
+        end
         MRet: npc = epc_q[M];
         SRet: npc = epc_q[S];
         DRet: npc = dpc_q;
@@ -2894,6 +2898,12 @@ module snitch import snitch_pkg::*; import riscv_instr::*; #(
       end
     endcase
 
+    // An instruction on which an interrupt is taken must not be offloaded: mepc points to the
+    // instruction itself, so it would run now and again after the handler returns.
+    if (interrupt) begin
+      acc_qvalid_o = 1'b0;
+    end
+
     // If an instruction issued by accelerator, but resulted in an exception, trigger an illegal instruction
     // Note: same cycle response expected
     if (acc_qvalid_o && acc_qready_i && acc_qrsp_i.exception) begin
@@ -3230,6 +3240,11 @@ module snitch import snitch_pkg::*; import riscv_instr::*; #(
       if (exception) begin
         epc_d[M] = pc_q;
         cause_irq_d[M] = interrupt;
+      end
+
+      // Only disable interrupt sensitivity and switch privilege levels
+      // once the next pc is going to be the appropriate trap handler (snitch_cluster#310).
+      if (exception_pc_taken) begin
         priv_lvl_d = PrivLvlM;
 
         // Manipulate exception stack.
