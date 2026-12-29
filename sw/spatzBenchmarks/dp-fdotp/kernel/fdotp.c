@@ -26,13 +26,13 @@ double fdotp_v64b(const double *a, const double *b, unsigned int avl) {
   double red;
 
   // Clean the accumulator
-  asm volatile("vsetvli %0, %1, e64, m8, ta, ma" : "=r"(vl) : "r"(avl));
+  asm volatile("vsetvli %0, %1, e64, m8, tu, ma" : "=r"(vl) : "r"(avl));
   asm volatile("vmv.s.x v0, zero");
 
   // Stripmine and accumulate a partial reduced vector
   do {
     // Set the vl
-    asm volatile("vsetvli %0, %1, e64, m8, ta, ma" : "=r"(vl) : "r"(avl));
+    asm volatile("vsetvli %0, %1, e64, m8, tu, ma" : "=r"(vl) : "r"(avl));
 
     // Load chunk a and b
     asm volatile("vle64.v v8,  (%0)" ::"r"(a));
@@ -70,7 +70,7 @@ double fdotp_v64b_m8_unrl(const double *a, const double *b, unsigned int avl) {
   // Stripmine and accumulate a partial reduced vector
   do {
     // Set the vl
-    asm volatile("vsetvli %0, %1, e64, m8, ta, ma" : "=r"(vl) : "r"(avl));
+    asm volatile("vsetvli %0, %1, e64, m8, tu, ma" : "=r"(vl) : "r"(avl));
 
     // Load chunk a and b
     asm volatile("vle64.v v8,  (%0)" ::"r"(a));
@@ -92,7 +92,7 @@ double fdotp_v64b_m8_unrl(const double *a, const double *b, unsigned int avl) {
       break;
 
     // Set the vl
-    asm volatile("vsetvli %0, %1, e64, m8, ta, ma" : "=r"(vl) : "r"(avl));
+    asm volatile("vsetvli %0, %1, e64, m8, tu, ma" : "=r"(vl) : "r"(avl));
 
     // Load chunk a and b
     asm volatile("vle64.v v0, (%0)" ::"r"(a));
@@ -110,7 +110,7 @@ double fdotp_v64b_m8_unrl(const double *a, const double *b, unsigned int avl) {
       break;
 
     // Set the vl
-    asm volatile("vsetvli %0, %1, e64, m8, ta, ma" : "=r"(vl) : "r"(avl));
+    asm volatile("vsetvli %0, %1, e64, m8, tu, ma" : "=r"(vl) : "r"(avl));
 
     // Load chunk a and b
     asm volatile("vle64.v v16, (%0)" ::"r"(a));
@@ -126,6 +126,7 @@ double fdotp_v64b_m8_unrl(const double *a, const double *b, unsigned int avl) {
   } while (avl > 0);
 
   // Clean the accumulator
+  asm volatile("vsetvli zero, %0, e64, m8, ta, ma" ::"r"(orig_avl));
   asm volatile("vmv.s.x v0, zero");
 
   // Reduce and return
@@ -142,13 +143,13 @@ float fdotp_v32b(const float *a, const float *b, unsigned int avl) {
 
   float red;
 
-  asm volatile("vsetvli %0, %1, e32, m8, ta, ma" : "=r"(vl) : "r"(avl));
+  asm volatile("vsetvli %0, %1, e32, m8, tu, ma" : "=r"(vl) : "r"(avl));
   asm volatile("vmv.s.x v0, zero");
 
   // Stripmine and accumulate a partial reduced vector
   do {
     // Set the vl
-    asm volatile("vsetvli %0, %1, e32, m8, ta, ma" : "=r"(vl) : "r"(avl));
+    asm volatile("vsetvli %0, %1, e32, m8, tu, ma" : "=r"(vl) : "r"(avl));
 
     // Load chunk a and b
     asm volatile("vle32.v v8,  (%0)" ::"r"(a));
@@ -181,13 +182,13 @@ _Float16 fdotp_v16b(const _Float16 *a, const _Float16 *b, unsigned int avl) {
 
   _Float16 red;
 
-  asm volatile("vsetvli %0, %1, e16, m8, ta, ma" : "=r"(vl) : "r"(avl));
+  asm volatile("vsetvli %0, %1, e16, m8, tu, ma" : "=r"(vl) : "r"(avl));
   asm volatile("vmv.s.x v0, zero");
 
   // Stripmine and accumulate a partial reduced vector
   do {
     // Set the vl
-    asm volatile("vsetvli %0, %1, e16, m8, ta, ma" : "=r"(vl) : "r"(avl));
+    asm volatile("vsetvli %0, %1, e16, m8, tu, ma" : "=r"(vl) : "r"(avl));
 
     // Load chunk a and b
     asm volatile("vle16.v v8,  (%0)" ::"r"(a));
